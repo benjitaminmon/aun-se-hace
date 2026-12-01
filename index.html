@@ -295,6 +295,34 @@
     font:600 10px "Inter",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c7b8a4;
   }
   .ed-pag span{margin-right:6px}
+
+  /* Pantalla de contraseña */
+  .ed-acceso{
+    position:fixed;inset:0;z-index:100;display:grid;place-items:center;
+    background:rgba(10,8,6,.82);backdrop-filter:blur(6px);
+  }
+  .ed-tarjeta{
+    width:min(360px, 90vw);padding:34px 30px;border-radius:14px;
+    background:#1b1612;border:1px solid #3a3027;text-align:center;
+    display:flex;flex-direction:column;gap:12px;font-family:"Inter",sans-serif;
+  }
+  .ed-titulo{font-family:"Bodoni Moda",serif;font-size:30px;color:var(--papel)}
+  .ed-sub{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--cuero-claro);margin-bottom:8px}
+  .ed-tarjeta input{
+    padding:12px 14px;border-radius:8px;border:1px solid #4a3d31;background:#0f0c0a;color:var(--papel);
+    font:400 15px "Inter",sans-serif;outline:none;
+  }
+  .ed-tarjeta input:focus{border-color:var(--cuero-claro)}
+  .ed-tarjeta button{
+    padding:12px;border-radius:8px;border:0;background:var(--cuero);color:#fff;cursor:pointer;
+    font:600 14px "Inter",sans-serif;
+  }
+  .ed-tarjeta button:hover{background:var(--cuero-claro)}
+  .ed-tarjeta button:disabled{opacity:.6;cursor:wait}
+  .ed-error{color:#f0a48a;font-size:13px;line-height:1.4}
+  .ed-local,.ed-volver{color:#a89a88;font-size:12px;text-decoration:none}
+  .ed-local:hover,.ed-volver:hover{color:var(--papel)}
+  .ed-barra button:disabled{opacity:.7;cursor:wait}
 </style>
 </head>
 <body>
@@ -616,28 +644,31 @@
 
 <!-- =====================================================
      MODO EDICIÓN: abre la página con  ?editar  al final del link
-     (ej: https://aun-se-hace.vercel.app/?editar)
+     (ej: https://aun-se-hace.vercel.app/?editar) y entra con la contraseña.
      ===================================================== -->
 <script>
 (function(){
   if (!new URLSearchParams(location.search).has('editar')) return;
 
   const revista = document.getElementById('revista');
-  const CLAVE = 'aunsehace-borrador';
+  const CLAVE_BORRADOR = 'aunsehace-borrador';
+  const CLAVE_SESION = 'aunsehace-clave';
   const TEXTOS = 'h2,h3,h4,p,.paso ul li,.kicker,.cita,figcaption,.precio,.folio span,.indice a,.logo,.numero span,.pista,.num';
   const BLOQUES = 'p,figure,.cita,.modelo,.herramienta,.paso,.indice li,.paso ul li,h2,h3,.kicker';
+  let clave = null;          // contraseña de la sesión (null = modo sin publicar)
 
-  document.body.classList.add('editando');
-
-  // ---------- Barra superior ----------
-  const barra = document.createElement('div');
-  barra.className = 'ed-barra ed-ui';
-  barra.innerHTML = `
-    <strong>Modo edición</strong>
-    <span class="ed-ayuda">Haz clic en un texto para cambiarlo · clic en una foto para reemplazarla · pasa el mouse por un bloque para moverlo, duplicarlo o borrarlo.</span>
-    <button type="button" data-accion="salir">Ver sin editar</button>
-    <button type="button" class="ed-principal" data-accion="descargar">⬇ Descargar index.html</button>`;
-  document.body.prepend(barra);
+  // ---------- Comunicación con la función /api/publicar ----------
+  async function api(datos){
+    const r = await fetch('/api/publicar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...datos, clave })
+    });
+    let j = {};
+    try { j = await r.json(); } catch(e){}
+    if (!r.ok) { const e = new Error(j.error || ('Error ' + r.status)); e.status = r.status; throw e; }
+    return j;
+  }
 
   function aviso(texto, ms = 5000){
     document.querySelectorAll('.ed-aviso').forEach(a => a.remove());
@@ -649,218 +680,333 @@
     return a;
   }
 
-  // ---------- Textos editables ----------
-  function activarTextos(raiz){
-    raiz.querySelectorAll(TEXTOS).forEach(el => {
-      if (el.closest('.ed-ui')) return;
-      el.setAttribute('contenteditable', 'true');
-      el.setAttribute('spellcheck', 'true');
+  // ---------- Pantalla de acceso ----------
+  function pantallaAcceso(){
+    const capa = document.createElement('div');
+    capa.className = 'ed-acceso ed-ui';
+    capa.innerHTML = `
+      <form class="ed-tarjeta">
+        <div class="ed-titulo">Aún se hace</div>
+        <div class="ed-sub">Modo edición</div>
+        <input type="password" placeholder="Contraseña" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+        <div class="ed-error" hidden></div>
+        <a href="#" class="ed-local" hidden>Editar sin publicar (solo descargar)</a>
+        <a href="${location.pathname}" class="ed-volver">← Volver a la revista</a>
+      </form>`;
+    document.body.appendChild(capa);
+    const form = capa.querySelector('form');
+    const input = capa.querySelector('input');
+    const error = capa.querySelector('.ed-error');
+    const boton = capa.querySelector('button');
+    const local = capa.querySelector('.ed-local');
+    input.focus();
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      boton.disabled = true; boton.textContent = 'Verificando…'; error.hidden = true;
+      clave = input.value;
+      try {
+        await api({ accion: 'entrar' });
+        try { sessionStorage.setItem(CLAVE_SESION, clave); } catch(err){}
+        capa.remove();
+        iniciarEdicion();
+      } catch(err){
+        clave = null;
+        error.hidden = false;
+        if (err.status) {
+          error.textContent = err.message;
+        } else {
+          error.textContent = 'No se pudo conectar con el servidor. Si abriste el archivo desde tu computador, la publicación solo funciona en el link de Vercel.';
+          local.hidden = false;
+        }
+        boton.disabled = false; boton.textContent = 'Entrar';
+      }
     });
+    local.addEventListener('click', e => { e.preventDefault(); clave = null; capa.remove(); iniciarEdicion(); });
   }
-  // Pegar siempre como texto simple (sin formatos raros de Word/Canva)
-  revista.addEventListener('paste', e => {
-    if (!e.target.closest('[contenteditable="true"]')) return;
-    e.preventDefault();
-    document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
-  });
 
-  // ---------- Fotos ----------
-  const selector = document.createElement('input');
-  selector.type = 'file'; selector.accept = 'image/*'; selector.hidden = true;
-  selector.className = 'ed-ui';
-  document.body.appendChild(selector);
-  let destinoFoto = null;
+  // ---------- Editor ----------
+  function iniciarEdicion(){
+    document.body.classList.add('editando');
 
-  revista.addEventListener('click', e => {
-    if (e.target.closest('[contenteditable="true"], .ed-ui, button')) return;
-    const foto = e.target.closest('.foto') || (e.target.closest('.portada') && revista.querySelector('.portada'));
-    if (!foto) return;
-    destinoFoto = foto;
-    selector.value = '';
-    selector.click();
-  });
+    const barra = document.createElement('div');
+    barra.className = 'ed-barra ed-ui';
+    barra.innerHTML = `
+      <strong>Modo edición</strong>
+      <span class="ed-ayuda">Clic en un texto para cambiarlo · clic en una foto para reemplazarla · pasa el mouse por un bloque para moverlo, duplicarlo o borrarlo.</span>
+      <button type="button" data-accion="salir">Ver sin editar</button>
+      <button type="button" data-accion="descargar">Descargar copia</button>
+      ${clave ? '<button type="button" class="ed-principal" data-accion="publicar">Publicar cambios</button>' : ''}`;
+    document.body.prepend(barra);
 
-  selector.addEventListener('change', () => {
-    const archivo = selector.files[0];
-    if (!archivo || !destinoFoto) return;
-    const lector = new FileReader();
-    lector.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        // Se achica la foto para que la página no quede pesada
-        const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        const datos = c.toDataURL('image/jpeg', 0.82);
-        let destino = destinoFoto.querySelector(':scope > img');
-        if (!destino){ destino = document.createElement('img'); destinoFoto.appendChild(destino); }
-        destino.removeAttribute('hidden');
-        destino.removeAttribute('onerror');
-        destino.src = datos;
-        guardarBorrador();
+    // Textos editables
+    function activarTextos(raiz){
+      raiz.querySelectorAll(TEXTOS).forEach(el => {
+        if (el.closest('.ed-ui')) return;
+        el.setAttribute('contenteditable', 'true');
+        el.setAttribute('spellcheck', 'true');
+      });
+    }
+    revista.addEventListener('paste', e => {
+      if (!e.target.closest('[contenteditable="true"]')) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+    });
+
+    // Fotos
+    const selector = document.createElement('input');
+    selector.type = 'file'; selector.accept = 'image/*'; selector.hidden = true;
+    selector.className = 'ed-ui';
+    document.body.appendChild(selector);
+    let destinoFoto = null;
+
+    revista.addEventListener('click', e => {
+      if (e.target.closest('[contenteditable="true"], .ed-ui, button')) return;
+      const foto = e.target.closest('.foto') || (e.target.closest('.portada') && revista.querySelector('.portada'));
+      if (!foto) return;
+      destinoFoto = foto;
+      selector.value = '';
+      selector.click();
+    });
+
+    selector.addEventListener('change', () => {
+      const archivo = selector.files[0];
+      if (!archivo || !destinoFoto) return;
+      const lector = new FileReader();
+      lector.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          // Se achica la foto para que la página no quede pesada
+          const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          let destino = destinoFoto.querySelector(':scope > img');
+          if (!destino){ destino = document.createElement('img'); destinoFoto.appendChild(destino); }
+          destino.removeAttribute('hidden');
+          destino.removeAttribute('onerror');
+          delete destino.dataset.ruta; delete destino.dataset.sha;
+          destino.src = c.toDataURL('image/jpeg', 0.82);
+          guardarBorrador();
+        };
+        img.onerror = () => aviso('No se pudo leer esa imagen. Prueba con un JPG o PNG.');
+        img.src = lector.result;
       };
-      img.src = lector.result;
-    };
-    lector.readAsDataURL(archivo);
-  });
-
-  // ---------- Botones sobre bloques (mover / duplicar / borrar) ----------
-  const mini = document.createElement('div');
-  mini.className = 'ed-mini ed-ui'; mini.hidden = true;
-  mini.innerHTML = `
-    <button type="button" title="Subir" data-b="subir">↑</button>
-    <button type="button" title="Bajar" data-b="bajar">↓</button>
-    <button type="button" title="Duplicar" data-b="duplicar">⧉</button>
-    <button type="button" title="Borrar" data-b="borrar">✕</button>`;
-  document.body.appendChild(mini);
-  let bloque = null;
-
-  function ubicarMini(){
-    if (!bloque || !revista.contains(bloque)){ mini.hidden = true; return; }
-    const r = bloque.getBoundingClientRect(), rv = revista.getBoundingClientRect();
-    if (r.bottom < rv.top || r.top > rv.bottom){ mini.hidden = true; return; }
-    mini.hidden = false;
-    mini.style.top  = Math.max(rv.top + 4, r.top - 32) + 'px';
-    mini.style.left = Math.min(r.right, rv.right) - mini.offsetWidth + 'px';
-  }
-  revista.addEventListener('mouseover', e => {
-    if (e.target.closest('.ed-ui')) return;
-    const b = e.target.closest(BLOQUES);
-    if (!b || b.closest('.portada') || b === bloque) return;
-    bloque?.classList.remove('ed-marcado');
-    bloque = b; bloque.classList.add('ed-marcado');
-    ubicarMini();
-  });
-  revista.addEventListener('scroll', ubicarMini, { passive:true });
-  window.addEventListener('resize', ubicarMini);
-
-  mini.addEventListener('click', e => {
-    const acc = e.target.dataset.b; if (!acc || !bloque) return;
-    if (acc === 'subir' && bloque.previousElementSibling && !bloque.previousElementSibling.matches('.ed-ui')) bloque.previousElementSibling.before(bloque);
-    if (acc === 'bajar' && bloque.nextElementSibling && !bloque.nextElementSibling.matches('.folio')) bloque.nextElementSibling.after(bloque);
-    if (acc === 'duplicar'){
-      const copia = bloque.cloneNode(true);
-      copia.classList.remove('ed-marcado'); copia.removeAttribute('id');
-      bloque.after(copia);
-    }
-    if (acc === 'borrar'){
-      bloque.remove(); bloque = null;
-    }
-    ubicarMini(); guardarBorrador();
-  });
-
-  // ---------- Botones de página ----------
-  function controlesPagina(p){
-    p.querySelectorAll(':scope > .ed-pag').forEach(x => x.remove());
-    const c = document.createElement('div');
-    c.className = 'ed-pag ed-ui';
-    c.setAttribute('contenteditable', 'false');
-    c.innerHTML = `<span>Página</span>
-      <button type="button" title="Subir página" data-p="subir">↑</button>
-      <button type="button" title="Bajar página" data-p="bajar">↓</button>
-      <button type="button" title="Duplicar página" data-p="duplicar">⧉</button>
-      <button type="button" title="Borrar página" data-p="borrar">✕</button>`;
-    p.appendChild(c);
-  }
-  revista.addEventListener('click', e => {
-    const acc = e.target.dataset.p; if (!acc) return;
-    const p = e.target.closest('.pagina');
-    if (acc === 'subir' && p.previousElementSibling) p.previousElementSibling.before(p);
-    if (acc === 'bajar' && p.nextElementSibling) p.nextElementSibling.after(p);
-    if (acc === 'duplicar'){
-      const copia = p.cloneNode(true);
-      copia.id = 'pagina-' + Date.now();
-      copia.querySelectorAll('.ed-marcado').forEach(x => x.classList.remove('ed-marcado'));
-      p.after(copia); controlesPagina(copia);
-    }
-    if (acc === 'borrar'){
-      if (revista.querySelectorAll('.pagina').length <= 1) return;
-      p.remove();
-    }
-    numerarFolios(); guardarBorrador();
-    revista.dispatchEvent(new Event('scroll'));
-  });
-
-  function numerarFolios(){
-    [...revista.querySelectorAll('.pagina')].forEach((p, i) => {
-      const n = p.querySelector('.folio span:last-child');
-      if (n) n.textContent = String(i + 1).padStart(2, '0');
+      lector.readAsDataURL(archivo);
     });
-  }
 
-  // ---------- Borrador automático en este navegador ----------
-  let reloj;
-  function htmlLimpioRevista(){
-    const c = revista.cloneNode(true);
-    limpiar(c);
-    return c.innerHTML;
-  }
-  function guardarBorrador(){
-    clearTimeout(reloj);
-    reloj = setTimeout(() => {
-      try { localStorage.setItem(CLAVE, htmlLimpioRevista()); }
-      catch(err){ /* sin espacio: el borrador no se guarda, pero la descarga sigue funcionando */ }
-    }, 600);
-  }
-  revista.addEventListener('input', guardarBorrador);
+    // Botones sobre bloques
+    const mini = document.createElement('div');
+    mini.className = 'ed-mini ed-ui'; mini.hidden = true;
+    mini.innerHTML = `
+      <button type="button" title="Subir" data-b="subir">↑</button>
+      <button type="button" title="Bajar" data-b="bajar">↓</button>
+      <button type="button" title="Duplicar" data-b="duplicar">⧉</button>
+      <button type="button" title="Borrar" data-b="borrar">✕</button>`;
+    document.body.appendChild(mini);
+    let bloque = null;
 
-  // ---------- Limpiar y descargar ----------
-  function limpiar(raiz){
-    raiz.querySelectorAll('.ed-ui').forEach(x => x.remove());
-    raiz.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
-    raiz.querySelectorAll('[spellcheck]').forEach(x => x.removeAttribute('spellcheck'));
-    raiz.querySelectorAll('.ed-marcado').forEach(x => x.classList.remove('ed-marcado'));
-    raiz.querySelectorAll('[class=""]').forEach(x => x.removeAttribute('class'));
-    // fotos de la carpeta img/ que aún no existen: vuelven a su estado original
-    raiz.querySelectorAll('.foto img[hidden]').forEach(x => { x.removeAttribute('hidden'); x.setAttribute('onerror', 'this.hidden=true'); });
-  }
-
-  function descargar(){
-    const doc = document.documentElement.cloneNode(true);
-    limpiar(doc);
-    doc.querySelector('body').classList.remove('editando');
-    if (!doc.querySelector('body').className) doc.querySelector('body').removeAttribute('class');
-    const rv = doc.querySelector('#revista'); rv.removeAttribute('style'); rv.scrollTop = 0;
-    const pr = doc.querySelector('#progreso'); if (pr) pr.removeAttribute('style');
-    const html = '<!DOCTYPE html>\n' + doc.outerHTML;
-    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = 'index.html';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    aviso('Listo ✔ Se descargó <b>index.html</b>. Súbelo al repositorio de GitHub (Add file → Upload files) y en un minuto la página se actualiza.', 9000);
-  }
-
-  barra.addEventListener('click', e => {
-    const acc = e.target.dataset.accion;
-    if (acc === 'descargar') descargar();
-    if (acc === 'salir') location.href = location.pathname;
-  });
-
-  // ---------- Arranque ----------
-  function preparar(){
-    activarTextos(revista);
-    revista.querySelectorAll('.pagina').forEach(controlesPagina);
-    revista.dispatchEvent(new Event('scroll'));
-  }
-
-  let borrador = null;
-  try { borrador = localStorage.getItem(CLAVE); } catch(err){}
-  preparar();
-
-  if (borrador && borrador !== htmlLimpioRevista()){
-    const a = aviso(`Hay cambios sin descargar de una sesión anterior.
-      <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
-        <button type="button" data-r="si" style="padding:6px 14px;border-radius:20px;border:0;background:#8a4b26;color:#fff;cursor:pointer">Recuperarlos</button>
-        <button type="button" data-r="no" style="padding:6px 14px;border-radius:20px;border:1px solid #5a4a3b;background:none;color:#e8dccb;cursor:pointer">Descartar</button>
-      </div>`, 0);
-    a.addEventListener('click', e => {
-      const r = e.target.dataset.r; if (!r) return;
-      if (r === 'si'){ revista.innerHTML = borrador; preparar(); }
-      else { try { localStorage.removeItem(CLAVE); } catch(err){} }
-      a.remove();
+    function ubicarMini(){
+      if (!bloque || !revista.contains(bloque)){ mini.hidden = true; return; }
+      const r = bloque.getBoundingClientRect(), rv = revista.getBoundingClientRect();
+      if (r.bottom < rv.top || r.top > rv.bottom){ mini.hidden = true; return; }
+      mini.hidden = false;
+      mini.style.top  = Math.max(rv.top + 4, r.top - 32) + 'px';
+      mini.style.left = Math.min(r.right, rv.right) - mini.offsetWidth + 'px';
+    }
+    revista.addEventListener('mouseover', e => {
+      if (e.target.closest('.ed-ui')) return;
+      const b = e.target.closest(BLOQUES);
+      if (!b || b.closest('.portada') || b === bloque) return;
+      bloque?.classList.remove('ed-marcado');
+      bloque = b; bloque.classList.add('ed-marcado');
+      ubicarMini();
     });
+    revista.addEventListener('scroll', ubicarMini, { passive:true });
+    window.addEventListener('resize', ubicarMini);
+
+    mini.addEventListener('click', e => {
+      const acc = e.target.dataset.b; if (!acc || !bloque) return;
+      if (acc === 'subir' && bloque.previousElementSibling && !bloque.previousElementSibling.matches('.ed-ui')) bloque.previousElementSibling.before(bloque);
+      if (acc === 'bajar' && bloque.nextElementSibling && !bloque.nextElementSibling.matches('.folio, .ed-ui')) bloque.nextElementSibling.after(bloque);
+      if (acc === 'duplicar'){
+        const copia = bloque.cloneNode(true);
+        copia.classList.remove('ed-marcado'); copia.removeAttribute('id');
+        bloque.after(copia);
+      }
+      if (acc === 'borrar'){ bloque.remove(); bloque = null; }
+      ubicarMini(); guardarBorrador();
+    });
+
+    // Botones de página
+    function controlesPagina(p){
+      p.querySelectorAll(':scope > .ed-pag').forEach(x => x.remove());
+      const c = document.createElement('div');
+      c.className = 'ed-pag ed-ui';
+      c.setAttribute('contenteditable', 'false');
+      c.innerHTML = `<span>Página</span>
+        <button type="button" title="Subir página" data-p="subir">↑</button>
+        <button type="button" title="Bajar página" data-p="bajar">↓</button>
+        <button type="button" title="Duplicar página" data-p="duplicar">⧉</button>
+        <button type="button" title="Borrar página" data-p="borrar">✕</button>`;
+      p.appendChild(c);
+    }
+    revista.addEventListener('click', e => {
+      const acc = e.target.dataset.p; if (!acc) return;
+      const p = e.target.closest('.pagina');
+      if (acc === 'subir' && p.previousElementSibling) p.previousElementSibling.before(p);
+      if (acc === 'bajar' && p.nextElementSibling) p.nextElementSibling.after(p);
+      if (acc === 'duplicar'){
+        const copia = p.cloneNode(true);
+        copia.id = 'pagina-' + Date.now();
+        copia.querySelectorAll('.ed-marcado').forEach(x => x.classList.remove('ed-marcado'));
+        p.after(copia); controlesPagina(copia);
+      }
+      if (acc === 'borrar'){
+        if (revista.querySelectorAll('.pagina').length <= 1) return;
+        if (!window.confirm('¿Borrar esta página completa?')) return;
+        p.remove();
+      }
+      numerarFolios(); guardarBorrador();
+      revista.dispatchEvent(new Event('scroll'));
+    });
+
+    function numerarFolios(){
+      [...revista.querySelectorAll('.pagina')].forEach((p, i) => {
+        const n = p.querySelector('.folio span:last-child');
+        if (n) n.textContent = String(i + 1).padStart(2, '0');
+      });
+    }
+
+    // Borrador automático en este navegador
+    let reloj;
+    function htmlLimpioRevista(){
+      const c = revista.cloneNode(true);
+      limpiar(c, false);
+      return c.innerHTML;
+    }
+    function guardarBorrador(){
+      clearTimeout(reloj);
+      reloj = setTimeout(() => {
+        try { localStorage.setItem(CLAVE_BORRADOR, htmlLimpioRevista()); } catch(err){}
+      }, 600);
+    }
+    revista.addEventListener('input', guardarBorrador);
+
+    // Limpieza: deja la página como la ve un visitante
+    function limpiar(raiz, final){
+      raiz.querySelectorAll('.ed-ui').forEach(x => x.remove());
+      raiz.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
+      raiz.querySelectorAll('[spellcheck]').forEach(x => x.removeAttribute('spellcheck'));
+      raiz.querySelectorAll('.ed-marcado').forEach(x => x.classList.remove('ed-marcado'));
+      raiz.querySelectorAll('[class=""]').forEach(x => x.removeAttribute('class'));
+      raiz.querySelectorAll('.foto img[hidden]').forEach(x => { x.removeAttribute('hidden'); x.setAttribute('onerror', 'this.hidden=true'); });
+      if (final){
+        // fotos ya subidas a GitHub: se usa su archivo en img/ en vez de la copia interna
+        raiz.querySelectorAll('img[data-ruta]').forEach(x => {
+          x.setAttribute('src', x.dataset.ruta);
+          x.removeAttribute('data-ruta'); x.removeAttribute('data-sha');
+        });
+      }
+    }
+
+    function paginaFinal(){
+      const doc = document.documentElement.cloneNode(true);
+      limpiar(doc, true);
+      const body = doc.querySelector('body');
+      body.classList.remove('editando');
+      if (!body.className) body.removeAttribute('class');
+      doc.querySelector('#revista').removeAttribute('style');
+      const pr = doc.querySelector('#progreso'); if (pr) pr.removeAttribute('style');
+      return '<!DOCTYPE html>\n' + doc.outerHTML;
+    }
+
+    function descargar(){
+      const url = URL.createObjectURL(new Blob([paginaFinal()], { type: 'text/html' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'index.html';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      aviso('Se descargó una copia de <b>index.html</b> en tu computador.');
+    }
+
+    let publicando = false;
+    async function publicar(boton){
+      if (publicando) return;
+      publicando = true; boton.disabled = true;
+      const texto = boton.textContent;
+      try {
+        // 1) Subir las fotos nuevas, una por una
+        const nuevas = [...revista.querySelectorAll('img')].filter(i => i.src.startsWith('data:') && !i.dataset.sha);
+        let n = 0;
+        for (const img of nuevas){
+          n++; boton.textContent = `Subiendo fotos ${n}/${nuevas.length}…`;
+          const { sha } = await api({ accion: 'imagen', base64: img.src.split(',')[1] });
+          img.dataset.sha = sha;
+          img.dataset.ruta = `img/foto-${Date.now()}-${n}.jpg`;
+        }
+        // 2) Publicar la página con todas las fotos
+        boton.textContent = 'Publicando…';
+        const imagenes = [...revista.querySelectorAll('img[data-sha]')].map(i => ({ path: i.dataset.ruta, sha: i.dataset.sha }));
+        await api({ accion: 'publicar', html: paginaFinal(), imagenes });
+        try { localStorage.removeItem(CLAVE_BORRADOR); } catch(err){}
+        aviso(`<b>¡Publicado! ✔</b><br>En 1 o 2 minutos se verá en <a href="${location.pathname}" style="color:#e0a36a">la revista</a>. Puedes seguir editando.`, 10000);
+      } catch(err){
+        if (err.status === 401){
+          try { sessionStorage.removeItem(CLAVE_SESION); } catch(e){}
+          aviso('La contraseña ya no es válida. Recarga la página y vuelve a entrar. (Tus cambios quedan guardados en este navegador.)', 0);
+        } else {
+          aviso('No se pudo publicar: ' + (err.message || 'error de conexión') + '<br>Tus cambios siguen aquí; intenta de nuevo en un momento.', 9000);
+        }
+      } finally {
+        publicando = false; boton.disabled = false; boton.textContent = texto;
+      }
+    }
+
+    barra.addEventListener('click', e => {
+      const acc = e.target.dataset.accion;
+      if (acc === 'descargar') descargar();
+      if (acc === 'publicar') publicar(e.target);
+      if (acc === 'salir') location.href = location.pathname;
+    });
+
+    // Arranque
+    function preparar(){
+      activarTextos(revista);
+      revista.querySelectorAll('.pagina').forEach(controlesPagina);
+      revista.dispatchEvent(new Event('scroll'));
+    }
+
+    let borrador = null;
+    try { borrador = localStorage.getItem(CLAVE_BORRADOR); } catch(err){}
+    preparar();
+
+    if (borrador && borrador !== htmlLimpioRevista()){
+      const a = aviso(`Hay cambios sin publicar de una sesión anterior.
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
+          <button type="button" data-r="si" style="padding:6px 14px;border-radius:20px;border:0;background:#8a4b26;color:#fff;cursor:pointer">Recuperarlos</button>
+          <button type="button" data-r="no" style="padding:6px 14px;border-radius:20px;border:1px solid #5a4a3b;background:none;color:#e8dccb;cursor:pointer">Descartar</button>
+        </div>`, 0);
+      a.addEventListener('click', e => {
+        const r = e.target.dataset.r; if (!r) return;
+        if (r === 'si'){ revista.innerHTML = borrador; preparar(); }
+        else { try { localStorage.removeItem(CLAVE_BORRADOR); } catch(err){} }
+        a.remove();
+      });
+    }
+  }
+
+  // ---------- Inicio: pedir contraseña (o reutilizar la de esta pestaña) ----------
+  let guardada = null;
+  try { guardada = sessionStorage.getItem(CLAVE_SESION); } catch(e){}
+  if (guardada){
+    clave = guardada;
+    api({ accion: 'entrar' })
+      .then(() => iniciarEdicion())
+      .catch(() => { clave = null; try { sessionStorage.removeItem(CLAVE_SESION); } catch(e){} pantallaAcceso(); });
+  } else {
+    pantallaAcceso();
   }
 })();
 </script>
