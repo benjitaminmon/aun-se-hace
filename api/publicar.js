@@ -45,9 +45,9 @@ async function crearBlob(repo, contenido, codificacion) {
   return b.sha;
 }
 
-async function publicar(repo, rama, html, imagenes) {
+async function publicar(repo, rama, html, imagenes, destino) {
   const htmlSha = await crearBlob(repo, html, 'utf-8');
-  const archivos = [{ path: 'index.html', sha: htmlSha }, ...imagenes];
+  const archivos = [{ path: destino, sha: htmlSha }, ...imagenes];
 
   // Hasta 3 intentos por si otro cambio llegó al mismo tiempo
   for (let intento = 1; intento <= 3; intento++) {
@@ -79,6 +79,9 @@ async function publicar(repo, rama, html, imagenes) {
     }
   }
 }
+
+// Páginas que se pueden editar desde el modo edición
+const PAGINAS = ['index.html', 'opcion2/index.html'];
 
 const RUTA_IMAGEN = /^img\/[a-z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
 
@@ -120,7 +123,8 @@ module.exports = async function handler(req, res) {
           return res.status(400).json({ error: 'Imagen con datos inválidos' });
         }
       }
-      const sha = await publicar(GITHUB_REPO, rama, cuerpo.html, imagenes);
+      const destino = PAGINAS.includes(cuerpo.pagina) ? cuerpo.pagina : 'index.html';
+      const sha = await publicar(GITHUB_REPO, rama, cuerpo.html, imagenes, destino);
       return res.status(200).json({ ok: true, commit: sha });
     }
 

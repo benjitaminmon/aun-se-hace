@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aún se hace — Opción 2</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Aún se hace: una revista dedicada a observar, documentar y celebrar la vigencia del saber hacer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,800&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;0,6..96,700;1,6..96,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cuero:#8a4b26;
+    --cuero-claro:#b9773f;
+    --papel:#f3ede3;
+    --fondo:#16130f;
+    --tinta:#111;
+    --m:1;                       /* multiplicador de texto (en celular se agranda) */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(ellipse at 50% 30%, #2a231c 0%, var(--fondo) 70%);
+    color:var(--papel);
+    font-family:"Poppins",system-ui,sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+
+  /* ---------- Escenario y controles ---------- */
+  .escenario{position:relative;display:flex;align-items:center;gap:22px}
+  .lateral{
+    display:flex;flex-direction:column;align-items:center;gap:14px;
+    font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#a89a88;user-select:none;
+  }
+  .contador{display:none}
+  .barra{width:2px;height:180px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+  .barra span{display:block;width:100%;height:0;background:var(--cuero-claro);transition:height .15s linear}
+  .btn{
+    width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);
+    background:transparent;color:#d8cbb8;cursor:pointer;font-size:14px;display:grid;place-items:center;transition:.2s;
+  }
+  .btn:hover{background:rgba(255,255,255,.08);border-color:var(--cuero-claro)}
+
+  /* ---------- La revista (el rectángulo que se desliza) ---------- */
+  .revista{
+    position:relative;
+    height:min(94vh, 1100px);
+    aspect-ratio:0.707;                 /* proporción de una hoja A4, igual que el Canva */
+    max-width:calc(100vw - 140px);
+    background:#fff;
+    color:var(--tinta);
+    overflow-y:auto;overflow-x:hidden;
+    overscroll-behavior:contain;
+    scroll-behavior:smooth;
+    border-radius:3px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.4),0 30px 80px rgba(0,0,0,.6),0 8px 20px rgba(0,0,0,.4);
+    container-type:inline-size;         /* todo se mide en % del ancho de la hoja (cqi) */
+    scrollbar-width:thin;scrollbar-color:var(--cuero) transparent;
+  }
+  .revista::-webkit-scrollbar{width:6px}
+  .revista::-webkit-scrollbar-thumb{background:var(--cuero);border-radius:3px}
+
+  /* Secciones seguidas, sin cortes de página (como el documento de Canva) */
+  .pagina{
+    position:relative;
+    background:#fff;
+    padding:7cqi 6.5cqi 8cqi;
+    overflow:hidden;
+  }
+  .pagina-imagen{padding:0;min-height:0}
+  .centrada{display:flex;flex-direction:column;justify-content:center}
+
+  /* ---------- Tipografía (como en el Canva: Poppins + Gelasio) ---------- */
+  p, li{font-family:"Gelasio",Georgia,serif;color:#111;hyphens:manual}
+  .sans p, p.sans{font-family:"Poppins",sans-serif}
+  b, strong{font-weight:700}
+  .justif p, p.justif{text-align:justify}
+
+  /* ---------- Fotos ---------- */
+  figure{position:relative}
+  .foto{position:relative;overflow:hidden;background:#f1efeb;width:100%}
+  .foto::before{
+    content:attr(data-label);position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+    font:500 calc(1.6cqi*var(--m)) "Poppins",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8d857b;padding:2cqi;
+  }
+  .foto img, .foto video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .foto img[hidden]{display:none}
+  .foto:has(> img:not([hidden]))::before, .foto:has(> video)::before{content:none}
+
+  /* ---------- Portada ---------- */
+  .portada{padding:0;min-height:0;aspect-ratio:1400/1914;background:#222}
+  .portada > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .portada .pista{
+    position:absolute;left:0;right:0;bottom:3.5cqi;text-align:center;z-index:1;
+    font:500 calc(1.6cqi*var(--m)) "Poppins",sans-serif;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.75);
+    animation:flotar 2.2s ease-in-out infinite;
+  }
+  @keyframes flotar{0%,100%{transform:translateY(0)}50%{transform:translateY(.8cqi)}}
+
+  /* ---------- Editorial (íconos + texto) ---------- */
+  .editorial{padding:9cqi 6cqi 8cqi 9cqi}
+  .ed-fila{display:grid;grid-template-columns:31cqi 1fr;gap:8cqi;align-items:start;margin-bottom:9cqi}
+  .ed-fila:last-child{margin-bottom:0}
+  .ed-fila .foto{aspect-ratio:1}
+  .ed-puntos{display:none}
+  .ed-fila p{font-family:"Poppins",sans-serif;font-size:calc(1.95cqi*var(--m));line-height:1.6}
+
+  /* ---------- Introducción + índice ---------- */
+  .intro{padding:9cqi 0 6cqi}
+  .intro > p{font-size:calc(2.3cqi*var(--m));line-height:1.45;text-align:justify;padding:0 4.2cqi;margin-bottom:10cqi;letter-spacing:.01em}
+  .intro .banda{aspect-ratio:1241/249}
+  .indice-lista{list-style:none;counter-reset:n;padding:5cqi 7cqi 2cqi}
+  .indice-lista li{counter-increment:n;border-top:1px solid rgba(17,17,17,.18)}
+  .indice-lista li:last-child{border-bottom:1px solid rgba(17,17,17,.18)}
+  .indice-lista a{
+    display:flex;align-items:baseline;gap:4.5cqi;padding:3.2cqi 0;
+    font:400 calc(3.7cqi*var(--m))/1.2 "Gelasio",serif;color:#111;text-decoration:none;transition:.2s;
+  }
+  .indice-lista a::before{
+    content:counter(n, decimal-leading-zero);min-width:5cqi;
+    font:500 calc(1.7cqi*var(--m)) "Poppins",sans-serif;letter-spacing:.2em;color:var(--cuero);
+  }
+  .indice-lista a:hover{color:var(--cuero);padding-left:1.5cqi}
+
+  /* ---------- Don Rodolfo ---------- */
+  .rodolfo{padding:4cqi 0 8cqi}
+  .rodolfo .foto{aspect-ratio:1310/768}
+  .rodolfo .texto{padding:8cqi 4.5cqi 0}
+  .rodolfo .texto p{font-size:calc(3.35cqi*var(--m));line-height:1.5;margin-bottom:6cqi}
+  .rodolfo .texto p.justif{letter-spacing:.02em}
+
+  .rodolfo-cita{display:grid;grid-template-columns:44cqi 1fr;gap:4cqi;padding:4cqi 5cqi 6cqi 4cqi;align-items:start}
+  .rodolfo-cita .foto{aspect-ratio:700/1967;background:#fff}
+  .rodolfo-cita p{font-size:calc(3.55cqi*var(--m));line-height:1.42;margin-bottom:2.5cqi}
+
+  /* ---------- Imágenes a página completa ---------- */
+  .comercio{padding:6cqi 3cqi}
+  .comercio .foto{aspect-ratio:1037/1024;background:#fff}
+  .taller{padding:0 0 4cqi}
+  .taller .foto{aspect-ratio:1600/899}
+  .taller .titulo{aspect-ratio:1241/122;background:#fff;margin-top:8cqi}
+
+  /* ---------- Herramientas ---------- */
+  .herramientas{display:grid;grid-template-columns:repeat(3,1fr);column-gap:5cqi;row-gap:6cqi;padding:5cqi 4cqi 8cqi}
+  .herramienta .foto{aspect-ratio:340/466;background:#fff}
+  .herramienta h4{
+    margin:2.2cqi 0 .6cqi 2.4cqi;font:italic 800 calc(1.25cqi*var(--m))/1.25 "Poppins",sans-serif;
+    text-transform:uppercase;letter-spacing:.06em;color:#111;
+  }
+  .herramienta p{margin-left:2.4cqi;font:400 calc(1.3cqi*var(--m))/1.45 "Poppins",sans-serif;color:#222}
+
+  /* ---------- Procedimientos ---------- */
+  .anatomia{padding:6cqi 6cqi 6cqi}
+  .anatomia h2{font:400 calc(2.6cqi*var(--m))/1.35 "Gelasio",serif;margin-bottom:2.2cqi}
+  .anatomia p, .anatomia li{font-size:calc(2.05cqi*var(--m));line-height:1.45;text-align:justify}
+  .anatomia p{margin-bottom:3.4cqi}
+  .anatomia p.paso-titulo{margin-bottom:0}
+  .anatomia .tipos{list-style:none;margin:6cqi 0 5cqi 2cqi}
+  .anatomia .tipos li{padding-left:2.4cqi;position:relative;margin-bottom:3.4cqi}
+  .anatomia .tipos li::before{content:"•";position:absolute;left:0}
+  .anatomia .duo{display:flex;gap:3.5cqi;align-items:flex-start;margin:2cqi 0 6cqi}
+  .anatomia .duo figure{min-width:0}
+  .anatomia .video{margin:0 -6cqi}
+  .foto video{background:#000}
+
+  /* ---------- Evolución del zapato ---------- */
+  .evolucion{padding:6cqi 5.5cqi 8cqi}
+  .evolucion .titulo{aspect-ratio:1140/665;width:92%;background:#fff;margin-bottom:1cqi}
+  .evolucion p{font-size:calc(2.05cqi*var(--m));line-height:1.5;text-align:justify;margin-bottom:1.6cqi;letter-spacing:.01em}
+  .evolucion p.capitular{margin-left:18cqi;margin-bottom:5cqi}
+  .evolucion p.capitular::first-letter{
+    float:left;font:700 calc(14cqi*var(--m))/.78 "Bodoni Moda",serif;margin:.6cqi 2.2cqi 0 -14cqi;color:#000;
+  }
+  .evolucion p.aparte{margin-top:4cqi}
+
+  /* ---------- Tendencias ---------- */
+  .tendencias-txt{padding:6cqi 5cqi 8cqi 6.5cqi}
+  .tendencias-txt h2{font:400 calc(3.3cqi*var(--m))/1.4 "Gelasio",serif;margin-bottom:.6cqi}
+  .tendencias-txt > p{font-size:calc(2.75cqi*var(--m));line-height:1.5}
+  .modelo{margin-top:11cqi}
+  .modelo h3{font:400 calc(3.1cqi*var(--m))/1.3 "Gelasio",serif;margin-bottom:4cqi}
+  .modelo .foto{width:92%;margin:0 auto 3cqi;background:#fff}
+  .modelo p{font-size:calc(2.75cqi*var(--m));line-height:1.5;padding-left:5cqi}
+  .modelo p.precio{padding-left:0;margin-top:.4cqi}
+  .modelo p.precio b{font-weight:700}
+  .volver{
+    display:block;margin:12cqi auto 0;padding:2cqi 4cqi;border-radius:30cqi;cursor:pointer;
+    font:600 calc(1.7cqi*var(--m)) "Poppins",sans-serif;letter-spacing:.2em;text-transform:uppercase;
+    color:#111;background:none;border:1px solid #111;
+  }
+  .volver:hover{background:#111;color:#fff}
+
+  /* ---------- Celular: la revista ocupa toda la pantalla ---------- */
+  @media (max-width:700px){
+    :root{--m:1.6}
+    body{display:block}
+    .escenario{display:block;height:100dvh}
+    .lateral{display:none}
+    .revista{width:100vw;max-width:none;height:100dvh;aspect-ratio:auto;border-radius:0}
+    .pagina{min-height:0}
+    .pagina-imagen, .portada{min-height:0}
+    /* Editorial: todo hacia abajo, ícono y luego su texto */
+    .editorial{padding:9cqi 0 4cqi}
+    .ed-fila{display:block;margin:0 0 14cqi;padding:0 8cqi}
+    .ed-fila figure{width:72%;margin:0 auto 8cqi}
+    .ed-fila p{font-size:calc(2.6cqi*var(--m));line-height:1.6}
+    /* Rodolfo: primero la imagen completa, luego el texto */
+    .rodolfo-cita{grid-template-columns:1fr;gap:7cqi;padding:6cqi 7cqi}
+    .rodolfo-cita .foto{width:min(100%, calc(84dvh * 700 / 1967));margin:0 auto}
+    .anatomia .duo{flex-direction:column;gap:4cqi}
+    .anatomia .duo figure{width:100%}
+    .herramientas{grid-template-columns:repeat(2,1fr)}
+    .evolucion p.capitular{margin-left:0}
+    .evolucion p.capitular::first-letter{margin-left:0}
+    .modelo p{padding-left:0}
+  }
+
+
+  /* =====================================================
+     OPCIÓN 2 — estética de la primera versión
+     (papel crema, títulos Bodoni, etiquetas Inter, acentos cuero)
+     ===================================================== */
+  :root{--papel:#f3ede3;--papel-2:#ebe2d3;--tinta:#1f1b17;--tinta-suave:#5a5148;--linea:rgba(31,27,23,.18)}
+  .revista{background:var(--papel)}
+  .pagina{background:var(--papel)}
+  p, li{font-family:"Source Serif 4",Georgia,serif;color:#2b2621}
+  .ed-fila p{font-family:"Source Serif 4",Georgia,serif;font-size:calc(2.15cqi*var(--m));line-height:1.6}
+  .ed-fila p b{font-family:"Bodoni Moda",serif;font-weight:600;color:var(--tinta)}
+
+  /* Etiquetas y títulos */
+  .kicker{
+    font:600 calc(1.9cqi*var(--m))/1 "Inter",sans-serif;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--cuero);margin-bottom:2.4cqi;
+  }
+  .titulo-seccion{font:400 calc(9cqi*var(--m))/1.02 "Bodoni Moda",serif;letter-spacing:-.01em;color:var(--tinta)}
+  .titulo-seccion em{font-style:italic;color:var(--cuero)}
+
+  /* Fotos con fondo blanco: se funden con el papel */
+  .foto{background:var(--papel-2)}
+  .ed-fila .foto, #comercio .foto, .rodolfo-cita .foto, .taller .titulo, .herramienta .foto,
+  .evolucion .titulo, #collage .foto, #tendencias .foto, #colgadas .foto, .modelo .foto{background:transparent}
+  .ed-fila .foto img, #comercio .foto img, .rodolfo-cita .foto img, .taller .titulo img, .herramienta .foto img,
+  .evolucion .titulo img, #collage .foto img, #tendencias .foto img, #colgadas .foto img, .modelo .foto img{mix-blend-mode:multiply}
+
+  /* Índice como en la primera versión */
+  .intro{padding:9cqi 0 6cqi}
+  .intro .indice-cabeza{padding:0 8cqi}
+  .indice-lista{padding:5cqi 8cqi 2cqi}
+  .indice-lista li{border-color:var(--linea)}
+  .indice-lista a{font:400 calc(4.6cqi*var(--m))/1.2 "Bodoni Moda",serif;color:var(--tinta);gap:5cqi}
+  .indice-lista a::before{font:500 calc(1.9cqi*var(--m)) "Inter",sans-serif;letter-spacing:.2em;color:var(--cuero)}
+
+  /* Don Rodolfo */
+  .rodolfo .kicker{padding:0 4.5cqi;margin:3cqi 0 0}
+  .rodolfo .texto{padding-top:5cqi}
+  .rodolfo .texto p:first-child{font-style:italic;color:var(--tinta)}
+  .rodolfo-cita p:first-child{font-family:"Bodoni Moda",serif;font-style:italic;color:var(--cuero)}
+
+  /* Herramientas */
+  .herramienta h4{font:400 calc(2.6cqi*var(--m))/1.15 "Bodoni Moda",serif;text-transform:none;letter-spacing:0;margin-left:2cqi;color:var(--tinta)}
+  .herramienta p{font:400 calc(1.75cqi*var(--m))/1.45 "Source Serif 4",serif;margin-left:2cqi;color:#2b2621}
+
+  /* Procedimientos */
+  .anatomia h2{font:400 calc(5.4cqi*var(--m))/1.08 "Bodoni Moda",serif;color:var(--tinta);margin-bottom:4cqi}
+  .anatomia h2 br + *{display:none}
+  .anatomia p.paso-titulo{font:400 calc(3.2cqi*var(--m))/1.2 "Bodoni Moda",serif;color:var(--tinta);margin:4cqi 0 1.4cqi;padding-top:3cqi;border-top:1px solid var(--linea)}
+  .anatomia .tipos li::before{color:var(--cuero)}
+
+  /* Evolución */
+  .evolucion p.capitular::first-letter{font-weight:400;color:var(--cuero)}
+
+  /* Tendencias */
+  .tendencias-txt h2{font:400 calc(6.2cqi*var(--m))/1.08 "Bodoni Moda",serif;color:var(--tinta);margin-bottom:4cqi}
+  .tendencias-txt h2 em{font-style:italic;color:var(--cuero)}
+  .tendencias-txt > p{font-style:italic;font-size:calc(2.9cqi*var(--m));color:var(--tinta)}
+  .modelo{border-top:1px solid var(--linea);padding-top:6cqi;margin-top:8cqi}
+  .modelo h3{font:400 calc(4.6cqi*var(--m))/1.1 "Bodoni Moda",serif;color:var(--tinta)}
+  .modelo p{font-size:calc(2.5cqi*var(--m))}
+  .modelo p.precio{
+    display:inline-block;margin:2.4cqi 0 0 5cqi;padding:1cqi 2.6cqi;border-radius:20cqi;
+    background:var(--tinta);color:var(--papel);font:600 calc(1.9cqi*var(--m)) "Inter",sans-serif;letter-spacing:.06em;
+  }
+  .modelo p.precio b{font-weight:500;opacity:.75}
+  .volver{color:var(--tinta);border-color:var(--tinta);font-family:"Inter",sans-serif}
+  .volver:hover{background:var(--tinta);color:var(--papel)}
+
+  @media (max-width:700px){
+    .ed-fila p{font-size:calc(2.6cqi*var(--m))}
+    .modelo p.precio{margin-left:0}
+  }
+
+  /* =====================================================
+     MODO EDICIÓN  (se activa abriendo la página con ?editar)
+     ===================================================== */
+  .ed-barra{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:10px 16px;background:#0e0c0a;border-bottom:1px solid #3a3027;
+    font:500 13px/1.3 "Inter",system-ui,sans-serif;color:#e8dccb;
+  }
+  .ed-barra strong{color:var(--cuero-claro);letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+  .ed-barra .ed-ayuda{color:#9b8e7d;font-weight:400;flex:1;min-width:200px}
+  .ed-barra button{
+    font:600 12px "Inter",sans-serif;padding:8px 14px;border-radius:20px;cursor:pointer;
+    border:1px solid #5a4a3b;background:transparent;color:#e8dccb;
+  }
+  .ed-barra button:hover{border-color:var(--cuero-claro)}
+  .ed-barra button.ed-principal{background:var(--cuero);border-color:var(--cuero);color:#fff}
+  .ed-barra button.ed-principal:hover{background:var(--cuero-claro)}
+  .ed-aviso{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;
+    background:#0e0c0a;color:#e8dccb;border:1px solid var(--cuero);border-radius:10px;
+    padding:12px 18px;font:400 13px/1.4 "Inter",sans-serif;max-width:520px;text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);
+  }
+  body.editando .escenario{margin-top:54px}
+  body.editando .revista{height:min(calc(94vh - 54px), 1100px)}
+  body.editando [contenteditable="true"]{outline:1px dashed transparent;outline-offset:3px;cursor:text;transition:outline-color .15s}
+  body.editando [contenteditable="true"]:hover{outline-color:rgba(138,75,38,.55)}
+  body.editando [contenteditable="true"]:focus{outline:2px solid var(--cuero-claro)}
+  body.editando .foto, body.editando .portada > img{cursor:pointer}
+  body.editando .foto::after, body.editando .portada::after{
+    content:"Clic para editar la foto";position:absolute;inset:auto 0 0 0;padding:1.4cqi;
+    background:rgba(20,16,12,.75);color:#fff;font:600 1.8cqi "Inter",sans-serif;text-align:center;
+    opacity:0;transition:.15s;pointer-events:none;z-index:2;
+  }
+  body.editando .portada::after{top:auto;bottom:10cqi;left:30%;right:30%;border-radius:30px}
+  body.editando .foto:hover::after, body.editando .portada:hover::after{opacity:1}
+  .ed-marcado{box-shadow:0 0 0 2px rgba(185,119,63,.35);border-radius:2px}
+
+  /* Botones flotantes sobre bloques y páginas */
+  .ed-mini{
+    position:fixed;z-index:55;display:flex;gap:2px;padding:3px;border-radius:8px;
+    background:#0e0c0a;box-shadow:0 4px 14px rgba(0,0,0,.4);
+  }
+  .ed-mini button, .ed-pag button{
+    width:26px;height:26px;border:0;border-radius:6px;cursor:pointer;
+    background:transparent;color:#e8dccb;font:600 13px "Inter",sans-serif;
+  }
+  .ed-mini button:hover, .ed-pag button:hover{background:var(--cuero)}
+  .ed-pag{
+    position:absolute;top:1.6cqi;right:1.6cqi;z-index:5;display:flex;gap:2px;align-items:center;
+    padding:3px 3px 3px 10px;border-radius:8px;background:rgba(14,12,10,.88);
+    font:600 10px "Inter",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c7b8a4;
+  }
+  .ed-pag span{margin-right:6px}
+
+  /* Pantalla de contraseña */
+  .ed-acceso{
+    position:fixed;inset:0;z-index:100;display:grid;place-items:center;
+    background:rgba(10,8,6,.82);backdrop-filter:blur(6px);
+  }
+  .ed-tarjeta{
+    width:min(360px, 90vw);padding:34px 30px;border-radius:14px;
+    background:#1b1612;border:1px solid #3a3027;text-align:center;
+    display:flex;flex-direction:column;gap:12px;font-family:"Inter",sans-serif;
+  }
+  .ed-titulo{font-family:"Bodoni Moda",serif;font-size:30px;color:var(--papel)}
+  .ed-sub{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--cuero-claro);margin-bottom:8px}
+  .ed-tarjeta input{
+    padding:12px 14px;border-radius:8px;border:1px solid #4a3d31;background:#0f0c0a;color:var(--papel);
+    font:400 15px "Inter",sans-serif;outline:none;
+  }
+  .ed-tarjeta input:focus{border-color:var(--cuero-claro)}
+  .ed-tarjeta button{
+    padding:12px;border-radius:8px;border:0;background:var(--cuero);color:#fff;cursor:pointer;
+    font:600 14px "Inter",sans-serif;
+  }
+  .ed-tarjeta button:hover{background:var(--cuero-claro)}
+  .ed-tarjeta button:disabled{opacity:.6;cursor:wait}
+  .ed-error{color:#f0a48a;font-size:13px;line-height:1.4}
+  .ed-local,.ed-volver{color:#a89a88;font-size:12px;text-decoration:none}
+  .ed-local:hover,.ed-volver:hover{color:var(--papel)}
+  .ed-barra button:disabled{opacity:.7;cursor:wait}
+
+  /* Color de texto elegido por página (se guarda en la página publicada) */
+  .pagina[style*="--texto"] :is(p,li,h2,h3,h4,.cita,.kicker,.folio,.indice a,.logo,.num,figcaption){color:var(--texto)!important}
+  .pagina[style*="--texto"] .cita{border-color:var(--texto)}
+
+  /* Edición de fotos */
+  body.editando .ed-foto-sel{outline:2px solid var(--cuero-claro);outline-offset:2px;cursor:grab;overflow:hidden}
+  body.editando .ed-foto-sel:active{cursor:grabbing}
+  body.editando .ed-foto-sel::after{display:none}
+  body.editando .foto img, body.editando .portada > img{user-select:none;-webkit-user-drag:none}
+  .ed-fotopanel{
+    position:fixed;z-index:58;display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:min(560px,94vw);
+    padding:8px 10px;border-radius:10px;background:#0e0c0a;border:1px solid #3a3027;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);font:500 12px "Inter",sans-serif;color:#e8dccb;
+  }
+  .ed-fotopanel label{display:flex;align-items:center;gap:6px}
+  .ed-fotopanel input[type=range]{width:90px;accent-color:var(--cuero-claro)}
+  .ed-fotopanel button{
+    height:28px;min-width:28px;padding:0 9px;border-radius:6px;border:1px solid #4a3d31;
+    background:transparent;color:#e8dccb;cursor:pointer;font:600 12px "Inter",sans-serif;
+  }
+  .ed-fotopanel button:hover{background:var(--cuero);border-color:var(--cuero)}
+  .ed-fotopanel .ed-grupo{display:flex;gap:2px}
+  .ed-fotopanel [hidden]{display:none!important}
+  .ed-pista{flex-basis:100%;color:#9b8e7d;font-weight:400;font-size:11px}
+  .ed-asa{
+    position:fixed;z-index:57;width:22px;height:22px;border-radius:4px;cursor:nwse-resize;
+    background:var(--cuero-claro);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);touch-action:none;
+  }
+  body.editando .revista{touch-action:pan-y}
+
+  /* Selectores de color */
+  .ed-color{display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0 2px}
+  .ed-color span{font:600 10px "Inter",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#c7b8a4}
+  .ed-color input[type=color]{width:24px;height:24px;padding:0;border:1px solid #5a4a3b;border-radius:6px;background:none;cursor:pointer}
+  .ed-color input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+  .ed-color input[type=color]::-webkit-color-swatch{border:0;border-radius:4px}
+  .ed-color-barra span{font-size:11px;letter-spacing:.04em;text-transform:none;font-weight:500;color:#e8dccb}
+  .ed-pag .ed-sep{width:1px;height:18px;background:#4a3d31;margin:0 4px}
+</style>
+</head>
+<body>
+
+<div class="escenario">
+  <!-- Controles a la izquierda (solo en pantallas grandes) -->
+  <div class="lateral" aria-hidden="true">
+    <button class="btn" id="subir" title="Página anterior">↑</button>
+    <div class="barra"><span id="progreso"></span></div>
+    <button class="btn" id="bajar" title="Página siguiente">↓</button>
+    <div class="contador" id="contador">01 / 10</div>
+  </div>
+
+  <main class="revista" id="revista">
+
+    <!-- 1. PORTADA -->
+    <section class="pagina portada" id="portada">
+      <img src="../img/portada.jpg" alt="Portada de Aún se hace: manos de un zapatero cortando cuero">
+      <div class="pista">Desliza ↓</div>
+    </section>
+
+    <!-- 2. EDITORIAL -->
+    <section class="pagina editorial" id="editorial">
+      <div class="ed-carrusel">
+      <div class="ed-fila">
+        <figure><div class="foto" data-label="Ícono"><img src="../img/editorial-1.jpg" alt="Máquina de coser antigua" onerror="this.hidden=true"></div></figure>
+        <p><b>Aún se hace</b> es una revista dedicada a observar, documentar y celebrar la vigencia del saber hacer. Su nombre nace como una afirmación frente a la velocidad de nuestro tiempo: en una época marcada por la inmediatez, la producción en serie y lo descartable, existen personas, talleres y comunidades que siguen apostando por el trabajo paciente, el dominio de la técnica y el valor de las cosas hechas para durar.</p>
+      </div>
+      <div class="ed-fila">
+        <figure><div class="foto" data-label="Ícono"><img src="../img/editorial-2.jpg" alt="Tijeras" onerror="this.hidden=true"></div></figure>
+        <p>Más allá del objeto terminado o del resultado visible, nuestra mirada se detiene en el proceso. Nos interesa lo que ocurre dentro del taller antes de que la pieza salga a la luz: la herramienta gastada por el uso diario, la lectura atenta de la materia prima, el gesto repetido miles de veces hasta volverse instinto y el error que enseña. Entendemos el oficio no solo como una actividad productiva o una destreza manual, sino como una ética de trabajo, una forma de habitar el tiempo y un vínculo vivo con la memoria y el territorio.</p>
+      </div>
+      <div class="ed-fila">
+        <figure><div class="foto" data-label="Ícono"><img src="../img/editorial-3.jpg" alt="Taladro" onerror="this.hidden=true"></div></figure>
+        <p>En cada edición, reunimos crónicas, entrevistas en profundidad, ensayos visuales y registros fotográficos que retratan a artesanos, creadores, diseñadores y trabajadores de distintas disciplinas. Buscamos tender puentes entre la herencia y el presente, rescatando saberes tradicionales que se resisten a desaparecer y dialogando con nuevas generaciones que reinterpretan esas mismas raíces desde la experimentación contemporánea.</p>
+      </div>
+      <div class="ed-fila">
+        <figure><div class="foto" data-label="Ícono"><img src="../img/editorial-4.jpg" alt="Huincha de medir" onerror="this.hidden=true"></div></figure>
+        <p><b>Aún se hace</b> es, en definitiva, un archivo vivo y un punto de encuentro para quienes creen que la calidad exige tiempo, que la técnica guarda historia y que detrás de cada trabajo bien hecho existe siempre una vocación humana que merece ser contada.</p>
+      </div>
+      </div>
+    </section>
+
+    <!-- 3. OFICIOS -->
+    <section class="pagina pagina-imagen" id="oficios">
+      <figure><div class="foto" style="aspect-ratio:864/1247" data-label="Oficios"><img src="../img/oficios.jpg" alt="Oficios: huella de zapato sobre fondo verde" onerror="this.hidden=true"></div></figure>
+    </section>
+
+    <!-- 4. INTRODUCCIÓN + ÍNDICE -->
+    <section class="pagina intro" id="indice">
+      <p>Nos encontramos en una época llena de modernidades, en la que todo lo que es comprado, luego de usarlo por un corto periodo de tiempo; se deshecha de manera rápida y fría. “Aún se hace” nace del mundo donde los oficios siguen teniendo un espacio, un nombre y una huella, en la que se refleja cuánto esfuerzo, pasión y dedicación se les entrega a cada uno. Esta revista nos muestra todo lo que conllevan los oficios y cuánta es la importancia y valores que merecen seguir vivos.</p>
+      <div class="indice-cabeza">
+        <div class="kicker">Índice</div>
+        <h2 class="titulo-seccion">Oficios e historias <em>que perduran</em></h2>
+      </div>
+      <ol class="indice-lista">
+        <li><a href="#rodolfo">Don Rodolfo</a></li>
+        <li><a href="#herramientas">Herramientas</a></li>
+        <li><a href="#procedimientos">Procedimientos y tipos de calzado</a></li>
+        <li><a href="#evolucion">La evolución del zapato</a></li>
+        <li><a href="#tendencias">Tendencias para 2027</a></li>
+      </ol>
+    </section>
+
+    <!-- 5. DON RODOLFO -->
+    <section class="pagina rodolfo" id="rodolfo">
+      <div class="kicker">Perfil · San Joaquín</div>
+      <figure><div class="foto" data-label="Foto: Rodolfo"><img src="../img/rodolfo.jpg" alt="Don Rodolfo en su taller sosteniendo un cuero" onerror="this.hidden=true"></div></figure>
+      <div class="texto">
+        <p>Con más de 55 años de experiencia, Don Rodolfo resiste desde su taller en San Joaquín frente a la cultura de lo desechable.</p>
+        <p>Comenzó a los 14 años y trabajó casi tres décadas en grandes fábricas de calzado, viviendo el auge exportador de los años 70 y 80 antes de que el producto importado y el retail golpearan a la industria nacional. Hace 25 años abrió su taller en casa en San Joaquín, donde su trabajo le permitió tener vivienda propia y dar educación superior a sus cuatro hijas profesionales.</p>
+        <p class="justif">Frente a un calzado comercial que dura de 3 a 6 meses, defiende el trabajo artesanal o bien reparado, capaz de resistir entre 5 y 10 años. Hoy, con apenas 2 o 3 maestros zapateros estimados en la comuna, la demanda lo supera y abre su taller para mostrar que este oficio tiene técnica, valor patrimonial y dignidad.</p>
+      </div>
+    </section>
+
+    <!-- 6. RODOLFO (cita) -->
+    <section class="pagina rodolfo-cita" id="rodolfo-cita">
+      <figure><div class="foto" data-label="Título Rodolfo"><img src="../img/rodolfo-letras.jpg" alt="Rodolfo, en letras verticales" onerror="this.hidden=true"></div></figure>
+      <div>
+        <p>Quienes llegan hasta el taller de don Rodolfo en San Joaquín se encuentran con un oficio marcado por el ritmo de una alta demanda local, donde el tiempo suele quedarse corto frente a todo lo que hay por hacer.</p>
+        <p>Aun así, él ve en este tipo de iniciativas una oportunidad clave para romper estigmas, acercar la historia detrás del oficio a los jóvenes de la comuna y abrir las puertas de su taller para compartir de cerca lo que significa sostener un trabajo manual con técnica y valor patrimonial.</p>
+      </div>
+    </section>
+
+    <!-- 7. COMERCIO 187 -->
+    <section class="pagina comercio centrada" id="comercio">
+      <figure><div class="foto" data-label="Comercio 187"><img src="../img/comercio-187.jpg" alt="Letrero Comercio 187" onerror="this.hidden=true"></div></figure>
+    </section>
+
+    <!-- 8. EL TALLER + REPARADORA + TÍTULO HERRAMIENTAS -->
+    <section class="pagina taller" id="taller">
+      <figure><div class="foto" data-label="Foto: el taller"><img src="../img/taller.jpg" alt="Don Rodolfo trabajando en su taller junto a otro zapatero" onerror="this.hidden=true"></div></figure>
+      <figure><div class="foto" data-label="Foto: reparadora de calzado"><img src="../img/reparadora.jpg" alt="Fachada de la reparadora de calzado" onerror="this.hidden=true"></div></figure>
+      <figure><div class="foto titulo" data-label="Herramientas"><img src="../img/herramientas-titulo.jpg" alt="Herramientas" onerror="this.hidden=true"></div></figure>
+    </section>
+
+    <!-- 10. HERRAMIENTAS -->
+    <section class="pagina herramientas" id="herramientas">
+      <div class="herramienta">
+        <figure><div class="foto" data-label="Herramienta 1"><img src="../img/herramienta-1.jpg" alt="Martillo de zapatero" onerror="this.hidden=true"></div></figure>
+        <h4>Martillo de zapatero</h4>
+        <p>Para asentar suelas y fijar piezas sobre la zapata.</p>
+      </div>
+      <div class="herramienta">
+        <figure><div class="foto" data-label="Herramienta 2"><img src="../img/herramienta-2.jpg" alt="Tijera" onerror="this.hidden=true"></div></figure>
+        <h4>Tijera</h4>
+        <p>Para recortar hilos y terminaciones.</p>
+      </div>
+      <div class="herramienta">
+        <figure><div class="foto" data-label="Herramienta 3"><img src="../img/herramienta-3.jpg" alt="Cuchillo o corvo" onerror="this.hidden=true"></div></figure>
+        <h4>Cuchillo o corvo</h4>
+        <p>Para perfilar y cortar el cuero con precisión.</p>
+      </div>
+      <div class="herramienta">
+        <figure><div class="foto" data-label="Herramienta 4"><img src="../img/herramienta-4.jpg" alt="Tenaza" onerror="this.hidden=true"></div></figure>
+        <h4>Tenaza</h4>
+        <p>Para estirar el cuero y retirar clavos.</p>
+      </div>
+      <div class="herramienta">
+        <figure><div class="foto" data-label="Herramienta 5"><img src="../img/herramienta-5.jpg" alt="Lezna" onerror="this.hidden=true"></div></figure>
+        <h4>Lezna</h4>
+        <p>Para perforar el cuero antes de coser.</p>
+      </div>
+      <div class="herramienta">
+        <figure><div class="foto" data-label="Herramienta 6"><img src="../img/herramienta-6.jpg" alt="Alicate" onerror="this.hidden=true"></div></figure>
+        <h4>Alicate</h4>
+        <p>Para sujetar y tensar piezas mientras se montan.</p>
+      </div>
+    </section>
+
+    <!-- 11. PROCEDIMIENTOS (portada de sección) -->
+    <section class="pagina pagina-imagen" id="procedimientos">
+      <figure><div class="foto" style="aspect-ratio:1400/1979" data-label="Procedimientos y tipo de calzado"><img src="../img/procedimientos.jpg" alt="Procedimientos y tipo de calzado" onerror="this.hidden=true"></div></figure>
+    </section>
+
+    <!-- 12. ANATOMÍA DE UNA REPARACIÓN -->
+    <section class="pagina anatomia" id="anatomia">
+      <div class="kicker">Procedimientos y tipos de calzado</div>
+      <h2>Anatomía de una reparación: <em style="color:var(--cuero)">así es el proceso para reparar un zapato</em></h2>
+      <p>En el espacio de trabajo de un zapatero tradicional no existen dos jornadas idénticas ni un protocolo estricto e invariable. El procedimiento de intervención depende enteramente de la condición en la que llegue el calzado y de lo que cada cliente solicite, ya que por las manos del maestro desfilan desde botas y zapatillas deportivas hasta sandalias y zapatos formales. Como cada pieza presenta un desafío distinto, las herramientas y las soluciones técnicas se adaptan de manera flexible a cada requerimiento particular.</p>
+      <p class="paso-titulo">1. Diagnóstico y recepción del encargo</p>
+      <p>Todo el proceso arranca con la evaluación inicial: se analiza de cerca el estado de la estructura, el desgaste de las superficies, la fatiga del material y las zonas que requieren refuerzo. Este primer análisis permite definir si la pieza admite reparación o si es necesario un trabajo de reconstrucción parcial.</p>
+      <p class="paso-titulo">2. Abastecimiento y acopio de materiales</p>
+      <p>Dado que las reparaciones varían según los requerimientos cotidianos, el artesano realiza revisiones periódicas de sus insumos y sale a buscar los materiales específicos que necesite para dar curso a las solicitudes pendientes, manteniendo un flujo de trabajo constante en el taller.</p>
+      <p class="paso-titulo">3. Corte de cuero y preparación de componentes</p>
+      <p>Con la materia prima dispuesta sobre la mesa, se utiliza el cuchillo o corvo para perfilar y cortar el cuero con precisión, obteniendo las piezas de grosor adecuado ya sea para la planta interior (el armado interno) o para la suela exterior. Asimismo, según se necesite, se pueden incorporar suelas de goma alternativas para resolver el reemplazo de la base.</p>
+      <p class="paso-titulo">4. Uso de maquinaria y herramientas especializadas</p>
+      <p>El oficio se apoya en un conjunto de implementos muy particulares para dar forma y resistencia al calzado:</p>
+      <p>•La Zapata: Pieza de apoyo fundamental donde se monta el calzado para recibir los golpes firmes del martillo o fijar componentes con estabilidad.</p>
+      <p>•Máquina ensanchadora: Dispositivo mecánico empleado para expandir o dar holgura al calzado por el interior, aliviando zonas de presión o adaptándolo a condiciones específicas del pie (como juanetes o formas particulares de pisada).</p>
+      <p>•Máquina de coser (parchadora): Un equipo robusto de brazo largo capaz de atravesar los materiales densos y duros del calzado para asegurar costuras firmes.</p>
+      <p>•Máquina lijadora: Utilizada en los procesos de rebaje y pulido de los contornos para lograr un acabado limpio y parejo.</p>
+      <p class="paso-titulo">5. Terminación y entrega</p>
+      <p>El ciclo concluye con los detalles finales de acabado, limpieza y acondicionamiento del material, dejando el calzado listo para retornar a su dueño y continuar cumpliendo su función en la calle.</p>
+      <ul class="tipos">
+        <li>Calzado comercial de producción masiva: Modelos fabricados industrialmente bajo una lógica de consumo rápido, diseñados con materiales sintéticos y adhesivos que otorgan una vida útil muy breve (por lo general de pocos meses). Debido a su composición estandarizada y descartable, ofrecen un margen mínimo para la reparación artesanal una vez que sufren daños o desgaste estructural.</li>
+        <li>Zapatillas deportivas: Un universo amplio y diverso donde conviven desde gamas de entrada de menor resistencia hasta líneas especializadas o de alta gama construidas con mejores materiales, requiriendo diagnósticos técnicos según su nivel de desgaste.</li>
+        <li>Botas y calzado de cuero: Piezas de alta resistencia donde el trabajo artesanal despliega todo su potencial, permitiendo reemplazar suelas enteras, renovar costuras y aplicar tratamientos que extienden la vida útil del objeto por años.</li>
+        <li>Sandalias y calzado ligero: Modelos que demandan cortes precisos y un manejo delicado de correas, ajustes y plantas para devolverles la comodidad al andar.</li>
+      </ul>
+      <div class="duo">
+        <figure style="flex:1.526"><div class="foto" style="aspect-ratio:827/542" data-label="Foto: horma"><img src="../img/horma.jpg" alt="Horma de madera" onerror="this.hidden=true"></div></figure>
+        <figure style="flex:1.326"><div class="foto" style="aspect-ratio:830/626" data-label="Foto: plantilla"><img src="../img/plantilla.jpg" alt="Planta de zapato con medidas" onerror="this.hidden=true"></div></figure>
+      </div>
+      <figure class="video"><div class="foto" style="aspect-ratio:16/9" data-label="Video: Don Rodolfo trabajando"><video src="../video/rodolfo.mp4" poster="../img/rodolfo-video.jpg" autoplay muted loop playsinline controls preload="metadata"></video></div></figure>
+    </section>
+
+    <!-- 13. LA EVOLUCIÓN DEL ZAPATO -->
+    <section class="pagina evolucion" id="evolucion">
+      <figure><div class="foto titulo" data-label="La evolución del zapato"><img src="../img/evolucion-titulo.jpg" alt="La evolución del zapato" onerror="this.hidden=true"></div></figure>
+      <p class="capitular">Hace miles de años, el calzado surgió como una solución básica para proteger los pies del frío, las piedras y las distintas condiciones del entorno. En sus comienzos, se elaboraba utilizando pieles de animales y fibras vegetales, que servían como una envoltura sencilla. Con el paso del tiempo, estos elementos fueron evolucionando hasta convertirse en objetos cada vez más complejos dentro de la vestimenta humana.</p>
+      <p>Durante siglos, la fabricación de zapatos estuvo principalmente en manos de maestros zapateros, quienes trabajaban los cueros sobre moldes de madera y unían las suelas mediante costuras resistentes. Este método permitía obtener calzado firme, duradero y fácil de reparar.</p>
+      <p>Cuando alguna parte se desgastaba, los zapatos podían llevarse a un taller para reemplazar la pieza dañada, sin necesidad de comprar un par nuevo. Gracias a estas técnicas, el calzado podía durar décadas e incluso transmitirse de una generación a otra.</p>
+      <p class="aparte">Con la llegada de la industrialización durante el siglo XX y el aumento del consumo, la fabricación del calzado experimentó una transformación importante. La incorporación de polímeros sintéticos, espumas moldeadas y adhesivos químicos permitió disminuir los costos y producir grandes cantidades de zapatos en menos tiempo.</p>
+      <p>Como consecuencia, los métodos tradicionales de costura comenzaron a ser reemplazados por sistemas de ensamblaje mediante pegamentos. La producción empezó a priorizar la rapidez, la variedad de diseños, la ligereza y los precios accesibles, dejando en segundo plano la durabilidad y la posibilidad de reparación.</p>
+      <p class="aparte">En la actualidad, el crecimiento de la moda rápida y los cambios constantes en las tendencias han convertido gran parte del calzado en productos de corta duración. Muchos modelos están fabricados con mezclas de plásticos, tejidos sintéticos y adhesivos difíciles de separar, lo que complica tanto su reparación como su reciclaje.</p>
+      <p>Esta situación también ha provocado la disminución del oficio del zapatero remendón, que antiguamente estaba presente en numerosos barrios. Hoy, reparar un zapato puede resultar más costoso que comprar uno nuevo, mientras que materiales como la espuma EVA y los tejidos sintéticos presentan dificultades para recuperar su forma o ser arreglados.</p>
+      <p>Además, esta forma de producción genera consecuencias ambientales. Un par de zapatillas deportivas modernas puede contener hasta sesenta y cinco piezas y más de treinta materiales diferentes, lo que dificulta su reciclaje. Al terminar su vida útil, muchos de estos productos son triturados o incinerados, contribuyendo a la generación de microplásticos y emisiones contaminantes que permanecen durante largos períodos en el medioambiente.</p>
+      <p class="aparte">Frente al crecimiento del consumo desechable, está surgiendo un interés por recuperar métodos de fabricación más tradicionales y responsables. Algunos consumidores y diseñadores están volviendo a valorar técnicas como el cosido Goodyear, además de incorporar materiales biodegradables y procesos que permitan conocer mejor el origen de los productos.</p>
+      <p>Esta nueva mirada busca recuperar la importancia de fabricar zapatos resistentes, reparables y pensados para durar. De esta manera, elegir un calzado de mayor calidad deja de ser solamente una cuestión estética y se transforma en una decisión consciente, que considera tanto su vida útil como su impacto ambiental.</p>
+    </section>
+
+    <!-- 14. COLLAGE -->
+    <section class="pagina pagina-imagen" id="collage">
+      <figure><div class="foto" style="aspect-ratio:736/1104" data-label="Collage de calzado"><img src="../img/collage.jpg" alt="Collage de personas usando distintos zapatos" onerror="this.hidden=true"></div></figure>
+    </section>
+
+    <!-- 15. TENDENCIAS (portada de sección) -->
+    <section class="pagina pagina-imagen" id="tendencias">
+      <figure><div class="foto" style="aspect-ratio:1400/1979" data-label="Tendencias calzado 2027"><img src="../img/tendencias.jpg" alt="Tendencias calzado 2027" onerror="this.hidden=true"></div></figure>
+    </section>
+
+    <!-- 16. ZAPATILLAS COLGADAS -->
+    <section class="pagina pagina-imagen" id="colgadas">
+      <figure><div class="foto" style="aspect-ratio:768/1365" data-label="Zapatillas colgadas"><img src="../img/colgadas.jpg" alt="Par de zapatillas colgadas de un gancho" onerror="this.hidden=true"></div></figure>
+    </section>
+
+    <!-- 17. LOS 7 MODELOS -->
+    <section class="pagina tendencias-txt" id="modelos">
+      <div class="kicker">Style · Tendencias en calzado 2027</div>
+      <h2>De los archivos de 2010 a los híbridos del futuro: <em>los 7 modelos que definirán el 2027</em></h2>
+      <p>La conversación sobre el calzado está cambiando de ritmo. Mientras las siluetas ultradelgadas reclaman el trono del día a día tras el agotamiento de las plataformas gigantes, una ola de diseños experimentales empieza a tomarse las calles: punteras divididas, zuecos técnicos de montaña y zapatillas con alma de zapato formal. Seleccionamos los siete modelos clave que marcarán la pauta en 2027, explicamos por qué todos estarán hablando de ellos y cuánto costará sumarlos a tu rotación.</p>
+
+      <article class="modelo">
+        <h3>New Balance 204 L</h3>
+        <figure><div class="foto" style="aspect-ratio:1200/559" data-label="Foto modelo 1"><img src="../img/modelo-1.jpg" alt="New Balance 204 L" onerror="this.hidden=true"></div></figure>
+        <p>Es una zapatilla urbana de perfil bajo con empeine de ante y malla que toma la estética del <i>running</i> de los años 2000 y la cruza con líneas clásicas de los años 70. Lleva el logo «N» en ante de doble capa y una suela ligera de EVA pensada para el uso diario.</p>
+        <p>El mercado viene agotado de las suelas exageradamente gruesas. Esta silueta responde al giro hacia zapatillas más finas, ligeras y fáciles de combinar con sastrería relajada o denim recto.</p>
+        <p class="precio"><b>Precio aproximado:</b> $99.990 CLP</p>
+      </article>
+
+      <article class="modelo">
+        <h3>Adidas Tokio</h3>
+        <figure><div class="foto" style="aspect-ratio:1200/495" data-label="Foto modelo 2"><img src="../img/modelo-2.jpg" alt="Adidas Tokio" onerror="this.hidden=true"></div></figure>
+        <p>Una silueta de caña muy baja y corte estrecho rescatada de los archivos de pista, confeccionada en ante o cuero suave con suela de goma delgada de gran agarre. También existen ediciones más llamativas con detalles de pedrería.</p>
+        <p>Tras la saturación de modelos como la Samba o la Gazelle, la moda urbana busca siluetas aún más pegadas al suelo (<i>low-profile</i>). Su estética minimalista y aerodinámica encaja con el regreso de la ropa deportiva retro de los años 70 y 80.</p>
+        <p class="precio"><b>Precio aproximado:</b> Entre $89.990 y $99.990 CLP</p>
+      </article>
+
+      <article class="modelo">
+        <h3>Isabel Marant Bekett High-Top</h3>
+        <figure><div class="foto" style="aspect-ratio:1067/990;width:62%" data-label="Foto modelo 3"><img src="../img/modelo-3.jpg" alt="Isabel Marant Bekett High-Top" onerror="this.hidden=true"></div></figure>
+        <p>La icónica zapatilla abotinada de ante y cuero de principios de los 2010, reconocible por su lengüeta acolchada sobredimensionada, sus tres cierres de velcro y su cuña interior oculta que estiliza la pierna.</p>
+        <p>El ciclo de la nostalgia avanza hacia la era <i>Tumblr</i> y el <i>indie sleaze</i> de 2010–2014. El regreso de los pantalones ajustados y el maximalismo bohemio vuelve a pedir un calzado con volumen en el tobillo y altura oculta.</p>
+        <p class="precio"><b>Precio aproximado:</b> Entre $710.000 y $980.000 CLP</p>
+      </article>
+
+      <article class="modelo">
+        <h3>Steve Madden Tabis</h3>
+        <figure><div class="foto" style="aspect-ratio:576/218;width:80%" data-label="Foto modelo 4"><img src="../img/modelo-4.jpg" alt="Steve Madden Tabis" onerror="this.hidden=true"></div></figure>
+        <p>Bailarinas y mocasines planos de cuero con la característica puntera dividida (<i>split-toe</i>) inspirada en el calzado tradicional japonés. Tienen un taco mínimo de 0,6 cm y un perfil estilizado y flexible.</p>
+        <p>La puntera dividida dejó de ser un código exclusivo de las casas vanguardistas de lujo para volverse un básico de culto. Al llegar en versiones accesibles, permite sumar un toque editorial y disruptivo a looks cotidianos sin sacrificar comodidad.</p>
+        <p class="precio"><b>Precio aproximado:</b> $99.990 CLP</p>
+      </article>
+
+      <article class="modelo">
+        <h3>New Balance 1890 A</h3>
+        <figure><div class="foto" style="aspect-ratio:1200/579;width:80%" data-label="Foto modelo 5"><img src="../img/modelo-5.jpg" alt="New Balance 1890 A" onerror="this.hidden=true"></div></figure>
+        <p>Un híbrido que une la parte superior cosida de un mocasín formal (<i>apron upper</i>) con la suela gruesa, segmentada y la amortiguación ABZORB de una zapatilla de <i>running</i>.</p>
+        <p>El fenómeno <i>snoafer</i> (mitad zapato, mitad zapatilla) responde a los códigos actuales de oficina híbrida: la gente quiere la apariencia pulida de un mocasín de cuero, pero con la ergonomía y amortiguación real de una zapatilla técnica.</p>
+        <p class="precio"><b>Precio aproximado:</b> $154.990 CLP</p>
+      </article>
+
+      <article class="modelo">
+        <h3>Salomon x MM6 XT-4</h3>
+        <figure><div class="foto" style="aspect-ratio:800/372;width:80%" data-label="Foto modelo 6"><img src="../img/modelo-6.jpg" alt="Salomon x MM6 XT-4" onerror="this.hidden=true"></div></figure>
+        <p>Una intervención de lujo vanguardista sobre la zapatilla de <i>trail running</i> XT-4 de Salomon. Mantiene su suela técnica con tacos profundos, el chasis estabilizador y el sistema de cordones rápidos quickLACE, pero elimina toda la estructura del talón para convertirla en un zueco destalonado (<i>mule</i>).</p>
+        <p>La evolución del <i>gorpcore</i> (ropa técnica de montaña en la ciudad) apuesta ahora por la facilidad de uso y la deconstrucción. El formato destalonado permite calzarlos en segundos y aporta un aire experimental que funciona tanto con calcetines gruesos en invierno como sin ellos en entretiempo.</p>
+        <p class="precio"><b>Precio aproximado:</b> $349.990 CLP</p>
+      </article>
+
+      <article class="modelo">
+        <h3>Converse Chuck Taylor Extreme Foundation</h3>
+        <figure><div class="foto" style="aspect-ratio:750/340;width:80%" data-label="Foto modelo 7"><img src="../img/modelo-7.jpg" alt="Converse Chuck Taylor Extreme Foundation" onerror="this.hidden=true"></div></figure>
+        <p>Una reinterpretación robusta y ensanchada de la clásica Converse de caña baja, inspirada en el calzado de skate de los años 90. Incorpora cuello y lengüeta acolchados, cordones anchos y una suela vulcanizada más gruesa y texturizada.</p>
+        <p>Mientras las siluetas finas ganan terreno en el segmento retro, en el <i>streetwear</i> sigue vigente la necesidad de equilibrar pantalones muy holgados (<i>baggy</i> o <i>wide-leg</i>). Esta versión ensanchada evita que el pie se vea desproporcionado bajo prendas anchas y apela directo a la nostalgia noventera.</p>
+        <p class="precio"><b>Precio aproximado:</b> $64.990 CLP</p>
+      </article>
+
+      <button class="volver" id="volver">↑ Volver a la portada</button>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  const revista  = document.getElementById('revista');
+  const progreso = document.getElementById('progreso');
+  const contador = document.getElementById('contador');
+  const lasPaginas = () => [...revista.querySelectorAll('.pagina')];
+
+  function paginaActual(){
+    const paginas = lasPaginas();
+    const mitad = revista.scrollTop + revista.clientHeight * 0.4;
+    let i = 0;
+    paginas.forEach((p, idx) => { if (p.offsetTop <= mitad) i = idx; });
+    return i;
+  }
+  function actualizar(){
+    const max = revista.scrollHeight - revista.clientHeight;
+    progreso.style.height = (max > 0 ? (revista.scrollTop / max) * 100 : 0) + '%';
+    contador.textContent = String(paginaActual() + 1).padStart(2,'0') + ' / ' + String(lasPaginas().length).padStart(2,'0');
+  }
+  function irA(i){
+    const paginas = lasPaginas();
+    i = Math.max(0, Math.min(paginas.length - 1, i));
+    revista.scrollTo({ top: paginas[i].offsetTop, behavior: 'smooth' });
+  }
+  const avanzar = dir => revista.scrollBy({ top: dir * revista.clientHeight * 0.85, behavior: 'smooth' });
+
+  revista.addEventListener('scroll', actualizar, { passive: true });
+  document.getElementById('subir').onclick = () => avanzar(-1);
+  document.getElementById('bajar').onclick = () => avanzar(1);
+  document.getElementById('volver').onclick = () => irA(0);
+
+  // Enlaces del índice: se desplazan dentro de la revista
+  revista.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      if (document.body.classList.contains('editando')) return;
+      const destino = document.querySelector(a.getAttribute('href'));
+      if (destino) revista.scrollTo({ top: destino.offsetTop, behavior: 'smooth' });
+    });
+  });
+
+  // Teclado: flechas / AvPág / RePág
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('[contenteditable="true"]')) return;
+    if (e.key === 'PageDown') { e.preventDefault(); avanzar(1); }
+    if (e.key === 'PageUp')   { e.preventDefault(); avanzar(-1); }
+    if (e.key === 'Home') { e.preventDefault(); irA(0); }
+  });
+
+  // Que la rueda del mouse fuera de la revista también la desplace
+  document.body.addEventListener('wheel', e => {
+    if (!revista.contains(e.target)) revista.scrollBy({ top: e.deltaY });
+  }, { passive: true });
+
+  // Puntos del carrusel del editorial (solo se ven en celular)
+  function prepararCarrusel(){
+    document.querySelectorAll('.ed-carrusel').forEach(car => {
+      const sec = car.parentElement;
+      sec.querySelectorAll(':scope > .ed-puntos').forEach(x => x.remove());
+      const filas = [...car.children];
+      const puntos = document.createElement('div');
+      puntos.className = 'ed-puntos ed-ui';
+      filas.forEach((f, i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('aria-label', 'Ir a la tarjeta ' + (i + 1));
+        b.onclick = () => car.scrollTo({ left: f.offsetLeft - car.offsetLeft, behavior: 'smooth' });
+        puntos.appendChild(b);
+      });
+      sec.appendChild(puntos);
+      const marcar = () => {
+        const i = Math.round(car.scrollLeft / Math.max(1, car.clientWidth));
+        [...puntos.children].forEach((b, k) => b.classList.toggle('activo', k === i));
+      };
+      car.addEventListener('scroll', marcar, { passive: true });
+      marcar();
+    });
+  }
+  prepararCarrusel();
+  window.prepararCarrusel = prepararCarrusel;
+
+  // Cada página mide al menos lo mismo que el recuadro visible
+  function medir(){ revista.style.setProperty('--alto', revista.clientHeight + 'px'); actualizar(); }
+  window.addEventListener('resize', medir);
+  medir();
+</script>
+
+<!-- =====================================================
+     MODO EDICIÓN: abre la página con  ?editar  al final del link
+     (ej: https://aun-se-hace.vercel.app/?editar) y entra con la contraseña.
+     ===================================================== -->
+<script>
+(function(){
+  if (!new URLSearchParams(location.search).has('editar')) return;
+
+  const revista = document.getElementById('revista');
+  const PAGINA = /^\/?opcion2/.test(location.pathname) ? 'opcion2/index.html' : 'index.html';
+  const CLAVE_BORRADOR = 'aunsehace-borrador-' + PAGINA;
+  const CLAVE_SESION = 'aunsehace-clave';
+  const TEXTOS = 'h2,h3,h4,p,li:not(:has(a)),.indice-lista a,.kicker';
+  const BLOQUES = 'p,h2,h3,h4,figure,.herramienta,.modelo,.ed-fila,.duo,li';
+  let clave = null;          // contraseña de la sesión (null = modo sin publicar)
+
+  // ---------- Comunicación con la función /api/publicar ----------
+  async function api(datos){
+    const r = await fetch('/api/publicar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...datos, clave })
+    });
+    let j = {};
+    try { j = await r.json(); } catch(e){}
+    if (!r.ok) { const e = new Error(j.error || ('Error ' + r.status)); e.status = r.status; throw e; }
+    return j;
+  }
+
+  function aviso(texto, ms = 5000){
+    document.querySelectorAll('.ed-aviso').forEach(a => a.remove());
+    const a = document.createElement('div');
+    a.className = 'ed-aviso ed-ui';
+    a.innerHTML = texto;
+    document.body.appendChild(a);
+    if (ms) setTimeout(() => a.remove(), ms);
+    return a;
+  }
+
+  // ---------- Pantalla de acceso ----------
+  function pantallaAcceso(){
+    const capa = document.createElement('div');
+    capa.className = 'ed-acceso ed-ui';
+    capa.innerHTML = `
+      <form class="ed-tarjeta">
+        <div class="ed-titulo">Aún se hace</div>
+        <div class="ed-sub">Modo edición</div>
+        <input type="password" placeholder="Contraseña" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+        <div class="ed-error" hidden></div>
+        <a href="#" class="ed-local" hidden>Editar sin publicar (solo descargar)</a>
+        <a href="${location.pathname}" class="ed-volver">← Volver a la revista</a>
+      </form>`;
+    document.body.appendChild(capa);
+    const form = capa.querySelector('form');
+    const input = capa.querySelector('input');
+    const error = capa.querySelector('.ed-error');
+    const boton = capa.querySelector('button');
+    const local = capa.querySelector('.ed-local');
+    input.focus();
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      boton.disabled = true; boton.textContent = 'Verificando…'; error.hidden = true;
+      clave = input.value;
+      try {
+        await api({ accion: 'entrar' });
+        try { sessionStorage.setItem(CLAVE_SESION, clave); } catch(err){}
+        capa.remove();
+        iniciarEdicion();
+      } catch(err){
+        clave = null;
+        error.hidden = false;
+        if (err.status && ![404, 405, 501].includes(err.status)) {
+          error.textContent = err.message;
+        } else {
+          error.textContent = 'No se pudo conectar con el servidor. Si abriste el archivo desde tu computador, la publicación solo funciona en el link de Vercel.';
+          local.hidden = false;
+        }
+        boton.disabled = false; boton.textContent = 'Entrar';
+      }
+    });
+    local.addEventListener('click', e => { e.preventDefault(); clave = null; capa.remove(); iniciarEdicion(); });
+  }
+
+  // ---------- Editor ----------
+  function iniciarEdicion(){
+    document.body.classList.add('editando');
+
+    const barra = document.createElement('div');
+    barra.className = 'ed-barra ed-ui';
+    barra.innerHTML = `
+      <strong>Modo edición</strong>
+      <span class="ed-ayuda">Clic en un texto para cambiarlo · clic en una foto para cambiarla, moverla o agrandarla · colores y botones de cada sección arriba a su derecha.</span>
+      <label class="ed-color ed-color-barra" title="Color del fondo alrededor de la revista"><span>Fondo del sitio</span><input type="color" data-accion-color="sitio"></label>
+      <button type="button" data-accion="salir">Ver sin editar</button>
+      <button type="button" data-accion="descargar">Descargar copia</button>
+      ${clave ? '<button type="button" class="ed-principal" data-accion="publicar">Publicar cambios</button>' : ''}`;
+    document.body.prepend(barra);
+    barra.querySelector('[data-accion-color]').value = document.body.style.backgroundColor ? aHex(document.body.style.backgroundColor, '#16130f') : '#16130f';
+    barra.addEventListener('input', e => {
+      if (!e.target.dataset.accionColor) return;
+      document.body.style.background = e.target.value;
+      guardarBorrador();
+    });
+
+    // Textos editables
+    function activarTextos(raiz){
+      raiz.querySelectorAll(TEXTOS).forEach(el => {
+        if (el.closest('.ed-ui')) return;
+        el.setAttribute('contenteditable', 'true');
+        el.setAttribute('spellcheck', 'true');
+      });
+    }
+    revista.addEventListener('paste', e => {
+      if (!e.target.closest('[contenteditable="true"]')) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+    });
+
+    // Fotos
+    const selector = document.createElement('input');
+    selector.type = 'file'; selector.accept = 'image/*'; selector.hidden = true;
+    selector.className = 'ed-ui';
+    document.body.appendChild(selector);
+    let destinoFoto = null;
+
+    // ----- Selección y ajuste de fotos (mover, agrandar, encuadrar) -----
+    let fotoSel = null;
+    const panel = document.createElement('div');
+    panel.className = 'ed-fotopanel ed-ui'; panel.hidden = true;
+    panel.innerHTML = `
+      <button type="button" data-f="cambiar">📷 Cambiar foto</button>
+      <label class="ed-solo-marco">Tamaño <input type="range" min="15" max="100" step="1" data-f="ancho"></label>
+      <label>Zoom <input type="range" min="100" max="300" step="1" data-f="zoom"></label>
+      <span class="ed-grupo ed-solo-marco">
+        <button type="button" data-f="izq" title="Alinear a la izquierda">⇤</button>
+        <button type="button" data-f="centro" title="Centrar">↔</button>
+        <button type="button" data-f="der" title="Alinear a la derecha">⇥</button>
+      </span>
+      <button type="button" data-f="reset" title="Volver al tamaño y encuadre original">↺</button>
+      <button type="button" data-f="listo" title="Listo">✓</button>
+      <div class="ed-pista">Arrastra la foto para encuadrarla · arrastra la esquina ◢ para cambiar su forma</div>`;
+    document.body.appendChild(panel);
+    const asa = document.createElement('div');
+    asa.className = 'ed-asa ed-ui'; asa.hidden = true; asa.title = 'Arrastra para cambiar el tamaño y la forma';
+    document.body.appendChild(asa);
+
+    const esPortada = f => f && f.classList.contains('portada');
+    const imgDe = f => f && f.querySelector(':scope > img:not([hidden]), :scope > video');
+
+    function leerEncuadre(img){
+      const pos = (img.style.objectPosition || '50% 50%').split(' ').map(parseFloat);
+      const m = /scale\(([\d.]+)\)/.exec(img.style.transform || '');
+      return { x: isNaN(pos[0]) ? 50 : pos[0], y: isNaN(pos[1]) ? 50 : pos[1], z: m ? parseFloat(m[1]) : 1 };
+    }
+    function aplicarEncuadre(img, e){
+      e.x = Math.max(0, Math.min(100, e.x)); e.y = Math.max(0, Math.min(100, e.y));
+      img.style.objectPosition = `${e.x.toFixed(1)}% ${e.y.toFixed(1)}%`;
+      img.style.transformOrigin = `${e.x.toFixed(1)}% ${e.y.toFixed(1)}%`;
+      img.style.transform = e.z > 1.001 ? `scale(${e.z.toFixed(2)})` : '';
+    }
+
+    function ubicarPanel(){
+      if (!fotoSel || !revista.contains(fotoSel)){ deseleccionar(); return; }
+      const r = fotoSel.getBoundingClientRect(), rv = revista.getBoundingClientRect();
+      const visible = r.bottom > rv.top && r.top < rv.bottom;
+      panel.hidden = !visible; asa.hidden = !visible || esPortada(fotoSel);
+      if (!visible) return;
+      const arriba = Math.max(60, Math.min(r.top, rv.bottom) - panel.offsetHeight - 8);
+      panel.style.top = (r.top - panel.offsetHeight - 8 > 56 ? arriba : Math.min(window.innerHeight - panel.offsetHeight - 8, Math.max(r.top, rv.top) + 8)) + 'px';
+      panel.style.left = Math.max(8, Math.min(window.innerWidth - panel.offsetWidth - 8, r.left + r.width / 2 - panel.offsetWidth / 2)) + 'px';
+      asa.style.left = (Math.min(r.right, rv.right) - 11) + 'px';
+      asa.style.top = (Math.min(r.bottom, rv.bottom) - 11) + 'px';
+    }
+    function seleccionar(f){
+      if (fotoSel === f) return;
+      deseleccionar();
+      fotoSel = f; f.classList.add('ed-foto-sel');
+      panel.querySelectorAll('.ed-solo-marco').forEach(x => x.hidden = esPortada(f));
+      const img = imgDe(f);
+      panel.querySelector('[data-f=zoom]').disabled = !img;
+      panel.querySelector('[data-f=zoom]').value = img ? Math.round(leerEncuadre(img).z * 100) : 100;
+      const padre = f.parentElement.getBoundingClientRect().width || 1;
+      panel.querySelector('[data-f=ancho]').value = Math.round(f.getBoundingClientRect().width / padre * 100);
+      ubicarPanel();
+    }
+    function deseleccionar(){
+      fotoSel?.classList.remove('ed-foto-sel');
+      fotoSel = null; panel.hidden = true; asa.hidden = true;
+    }
+    revista.addEventListener('scroll', ubicarPanel, { passive:true });
+    window.addEventListener('resize', ubicarPanel);
+
+    // Clic: seleccionar foto / soltar selección
+    revista.addEventListener('click', e => {
+      if (e.target.closest('.ed-ui')) return;
+      if (e.target.closest('[contenteditable="true"], button')) { deseleccionar(); return; }
+      const foto = e.target.closest('.foto') || (e.target.closest('.portada') && revista.querySelector('.portada'));
+      if (!foto) { deseleccionar(); return; }
+      if (foto !== fotoSel) { seleccionar(foto); return; }
+      // clic sobre la foto ya seleccionada y sin imagen todavía → elegir archivo
+      if (!imgDe(foto) && !arrastrado) abrirSelector(foto);
+    });
+    function abrirSelector(f){ destinoFoto = f; selector.value = ''; selector.click(); }
+
+    // Arrastrar para encuadrar
+    let arrastre = null, arrastrado = false;
+    revista.addEventListener('pointerdown', e => {
+      arrastrado = false;
+      if (!fotoSel || e.button !== 0 || !fotoSel.contains(e.target) || e.target.closest('[contenteditable="true"], .ed-ui')) return;
+      const img = imgDe(fotoSel); if (!img) return;
+      e.preventDefault();
+      const r = fotoSel.getBoundingClientRect();
+      arrastre = { tipo: 'mover', img, x0: e.clientX, y0: e.clientY, w: r.width, h: r.height, e0: leerEncuadre(img) };
+    });
+    asa.addEventListener('pointerdown', e => {
+      if (!fotoSel) return;
+      e.preventDefault(); e.stopPropagation();
+      const r = fotoSel.getBoundingClientRect();
+      arrastre = { tipo: 'asa', x0: e.clientX, y0: e.clientY, w: r.width, h: r.height,
+                   padre: fotoSel.parentElement.getBoundingClientRect().width };
+    });
+    window.addEventListener('pointermove', e => {
+      if (!arrastre) return;
+      const dx = e.clientX - arrastre.x0, dy = e.clientY - arrastre.y0;
+      if (Math.abs(dx) + Math.abs(dy) > 3) arrastrado = true;
+      if (arrastre.tipo === 'mover'){
+        const z = arrastre.e0.z;
+        aplicarEncuadre(arrastre.img, { x: arrastre.e0.x - dx / arrastre.w * 100 / z, y: arrastre.e0.y - dy / arrastre.h * 100 / z, z });
+      } else {
+        const w = Math.max(40, arrastre.w + dx), h = Math.max(40, arrastre.h + dy);
+        fotoSel.style.width = Math.min(100, w / arrastre.padre * 100).toFixed(1) + '%';
+        fotoSel.style.aspectRatio = (w / h).toFixed(3);
+        fotoSel.style.height = 'auto';
+        panel.querySelector('[data-f=ancho]').value = Math.round(Math.min(100, w / arrastre.padre * 100));
+      }
+      ubicarPanel();
+    });
+    window.addEventListener('pointerup', () => {
+      if (arrastre){ arrastre = null; guardarBorrador(); }
+    });
+
+    // Panel de la foto
+    panel.addEventListener('input', e => {
+      if (!fotoSel) return;
+      const f = e.target.dataset.f;
+      if (f === 'ancho'){ fotoSel.style.width = e.target.value + '%'; }
+      if (f === 'zoom'){
+        const img = imgDe(fotoSel); if (!img) return;
+        const enc = leerEncuadre(img); enc.z = e.target.value / 100; aplicarEncuadre(img, enc);
+      }
+      ubicarPanel(); guardarBorrador();
+    });
+    panel.addEventListener('click', e => {
+      const f = e.target.closest('[data-f]')?.dataset.f; if (!f || !fotoSel) return;
+      if (f === 'cambiar') abrirSelector(fotoSel);
+      if (f === 'izq')   { fotoSel.style.marginLeft = '0';    fotoSel.style.marginRight = 'auto'; }
+      if (f === 'centro'){ fotoSel.style.marginLeft = 'auto'; fotoSel.style.marginRight = 'auto'; }
+      if (f === 'der')   { fotoSel.style.marginLeft = 'auto'; fotoSel.style.marginRight = '0'; }
+      if (f === 'reset'){
+        ['width','aspectRatio','height','marginLeft','marginRight'].forEach(p => fotoSel.style[p] = '');
+        const img = imgDe(fotoSel);
+        if (img){ img.style.objectPosition = ''; img.style.transform = ''; img.style.transformOrigin = ''; }
+        if (!fotoSel.getAttribute('style')) fotoSel.removeAttribute('style');
+        panel.querySelector('[data-f=zoom]').value = 100;
+      }
+      if (f === 'listo'){ deseleccionar(); return; }
+      ubicarPanel(); guardarBorrador();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') deseleccionar(); });
+
+    selector.addEventListener('change', () => {
+      const archivo = selector.files[0];
+      if (!archivo || !destinoFoto) return;
+      const lector = new FileReader();
+      lector.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          // Se achica la foto para que la página no quede pesada
+          const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          destinoFoto.querySelectorAll(':scope > video').forEach(v => v.remove());
+          let destino = destinoFoto.querySelector(':scope > img');
+          if (!destino){ destino = document.createElement('img'); destinoFoto.appendChild(destino); }
+          destino.removeAttribute('hidden');
+          destino.removeAttribute('onerror');
+          delete destino.dataset.ruta; delete destino.dataset.sha;
+          destino.src = c.toDataURL('image/jpeg', 0.82);
+          if (fotoSel === destinoFoto){ panel.querySelector('[data-f=zoom]').disabled = false; destino.onload = ubicarPanel; }
+          guardarBorrador();
+        };
+        img.onerror = () => aviso('No se pudo leer esa imagen. Prueba con un JPG o PNG.');
+        img.src = lector.result;
+      };
+      lector.readAsDataURL(archivo);
+    });
+
+    // Botones sobre bloques
+    const mini = document.createElement('div');
+    mini.className = 'ed-mini ed-ui'; mini.hidden = true;
+    mini.innerHTML = `
+      <button type="button" title="Subir" data-b="subir">↑</button>
+      <button type="button" title="Bajar" data-b="bajar">↓</button>
+      <button type="button" title="Duplicar" data-b="duplicar">⧉</button>
+      <button type="button" title="Borrar" data-b="borrar">✕</button>`;
+    document.body.appendChild(mini);
+    let bloque = null;
+
+    function ubicarMini(){
+      if (!bloque || !revista.contains(bloque)){ mini.hidden = true; return; }
+      const r = bloque.getBoundingClientRect(), rv = revista.getBoundingClientRect();
+      if (r.bottom < rv.top || r.top > rv.bottom){ mini.hidden = true; return; }
+      mini.hidden = false;
+      mini.style.top  = Math.max(rv.top + 4, r.top - 32) + 'px';
+      mini.style.left = Math.min(r.right, rv.right) - mini.offsetWidth + 'px';
+    }
+    revista.addEventListener('mouseover', e => {
+      if (e.target.closest('.ed-ui')) return;
+      const b = e.target.closest(BLOQUES);
+      if (!b || b.closest('.portada') || b === bloque) return;
+      bloque?.classList.remove('ed-marcado');
+      bloque = b; bloque.classList.add('ed-marcado');
+      ubicarMini();
+    });
+    revista.addEventListener('scroll', ubicarMini, { passive:true });
+    window.addEventListener('resize', ubicarMini);
+
+    mini.addEventListener('click', e => {
+      const acc = e.target.dataset.b; if (!acc || !bloque) return;
+      if (acc === 'subir' && bloque.previousElementSibling && !bloque.previousElementSibling.matches('.ed-ui')) bloque.previousElementSibling.before(bloque);
+      if (acc === 'bajar' && bloque.nextElementSibling && !bloque.nextElementSibling.matches('.folio, .ed-ui')) bloque.nextElementSibling.after(bloque);
+      if (acc === 'duplicar'){
+        const copia = bloque.cloneNode(true);
+        copia.classList.remove('ed-marcado'); copia.removeAttribute('id');
+        bloque.after(copia);
+      }
+      if (acc === 'borrar'){ bloque.remove(); bloque = null; }
+      ubicarMini(); guardarBorrador();
+    });
+
+    // Botones de página
+    function controlesPagina(p){
+      p.querySelectorAll(':scope > .ed-pag').forEach(x => x.remove());
+      const c = document.createElement('div');
+      c.className = 'ed-pag ed-ui';
+      c.setAttribute('contenteditable', 'false');
+      c.innerHTML = `<span>Sección</span>
+        <button type="button" title="Subir sección" data-p="subir">↑</button>
+        <button type="button" title="Bajar sección" data-p="bajar">↓</button>
+        <button type="button" title="Duplicar sección" data-p="duplicar">⧉</button>
+        <button type="button" title="Borrar sección" data-p="borrar">✕</button>
+        <i class="ed-sep"></i>
+        <label class="ed-color" title="Color de fondo de esta sección"><span>Fondo</span><input type="color" data-pc="fondo"></label>
+        <label class="ed-color" title="Color del texto de esta sección"><span>Texto</span><input type="color" data-pc="texto"></label>
+        <button type="button" title="Quitar los colores personalizados de esta sección" data-p="colores">⊘</button>`;
+      p.appendChild(c);
+      c.querySelector('[data-pc=fondo]').value = aHex(getComputedStyle(p).backgroundColor, '#f3ede3');
+      c.querySelector('[data-pc=texto]').value = aHex(p.style.getPropertyValue('--texto') || getComputedStyle(p.querySelector('p') || p).color, '#2b2621');
+    }
+    revista.addEventListener('click', e => {
+      const acc = e.target.dataset.p; if (!acc) return;
+      const p = e.target.closest('.pagina');
+      if (acc === 'subir' && p.previousElementSibling) p.previousElementSibling.before(p);
+      if (acc === 'bajar' && p.nextElementSibling) p.nextElementSibling.after(p);
+      if (acc === 'duplicar'){
+        const copia = p.cloneNode(true);
+        copia.id = 'pagina-' + Date.now();
+        copia.querySelectorAll('.ed-marcado').forEach(x => x.classList.remove('ed-marcado'));
+        p.after(copia); controlesPagina(copia);
+        window.prepararCarrusel && window.prepararCarrusel();
+      }
+      if (acc === 'colores'){
+        p.style.removeProperty('background'); p.style.removeProperty('background-color'); p.style.removeProperty('--texto');
+        if (!p.getAttribute('style')) p.removeAttribute('style');
+        controlesPagina(p);
+      }
+      if (acc === 'borrar'){
+        if (revista.querySelectorAll('.pagina').length <= 1) return;
+        if (!window.confirm('¿Borrar esta sección completa?')) return;
+        p.remove();
+      }
+      numerarFolios(); guardarBorrador();
+      revista.dispatchEvent(new Event('scroll'));
+    });
+
+    function aHex(c, defecto){
+      if (!c) return defecto;
+      if (c.startsWith('#')) return c.length === 4 ? '#' + [...c.slice(1)].map(x => x + x).join('') : c.slice(0, 7);
+      const m = c.match(/\d+(\.\d+)?/g); if (!m || m.length < 3) return defecto;
+      if (m.length > 3 && parseFloat(m[3]) === 0) return defecto;
+      return '#' + m.slice(0, 3).map(n => Math.round(+n).toString(16).padStart(2, '0')).join('');
+    }
+    revista.addEventListener('input', e => {
+      const t = e.target.dataset.pc; if (!t) return;
+      const p = e.target.closest('.pagina');
+      if (t === 'fondo') p.style.backgroundColor = e.target.value;
+      if (t === 'texto') p.style.setProperty('--texto', e.target.value);
+      guardarBorrador();
+    });
+
+    function numerarFolios(){
+      [...revista.querySelectorAll('.pagina')].forEach((p, i) => {
+        const n = p.querySelector('.folio span:last-child');
+        if (n) n.textContent = String(i + 1).padStart(2, '0');
+      });
+    }
+
+    // Borrador automático en este navegador
+    let reloj;
+    function htmlLimpioRevista(){
+      const c = revista.cloneNode(true);
+      limpiar(c, false);
+      return c.innerHTML;
+    }
+    function guardarBorrador(){
+      clearTimeout(reloj);
+      reloj = setTimeout(() => {
+        try {
+          localStorage.setItem(CLAVE_BORRADOR, htmlLimpioRevista());
+          localStorage.setItem(CLAVE_BORRADOR + '-fondo', document.body.style.background || '');
+        } catch(err){}
+      }, 600);
+    }
+    revista.addEventListener('input', guardarBorrador);
+
+    // Limpieza: deja la página como la ve un visitante
+    function limpiar(raiz, final){
+      raiz.querySelectorAll('.ed-ui').forEach(x => x.remove());
+      raiz.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
+      raiz.querySelectorAll('[spellcheck]').forEach(x => x.removeAttribute('spellcheck'));
+      raiz.querySelectorAll('.ed-marcado').forEach(x => x.classList.remove('ed-marcado'));
+      raiz.querySelectorAll('.ed-foto-sel').forEach(x => x.classList.remove('ed-foto-sel'));
+      raiz.querySelectorAll('[class=""]').forEach(x => x.removeAttribute('class'));
+      raiz.querySelectorAll('.foto img[hidden]').forEach(x => { x.removeAttribute('hidden'); x.setAttribute('onerror', 'this.hidden=true'); });
+      if (final){
+        // fotos ya subidas a GitHub: se usa su archivo en img/ en vez de la copia interna
+        raiz.querySelectorAll('img[data-ruta]').forEach(x => {
+          x.setAttribute('src', '/' + x.dataset.ruta);
+          x.removeAttribute('data-ruta'); x.removeAttribute('data-sha');
+        });
+      }
+    }
+
+    function paginaFinal(){
+      const doc = document.documentElement.cloneNode(true);
+      limpiar(doc, true);
+      const body = doc.querySelector('body');
+      body.classList.remove('editando');
+      if (!body.className) body.removeAttribute('class');
+      doc.querySelector('#revista').removeAttribute('style');
+      const pr = doc.querySelector('#progreso'); if (pr) pr.removeAttribute('style');
+      return '<!DOCTYPE html>\n' + doc.outerHTML;
+    }
+
+    function descargar(){
+      const url = URL.createObjectURL(new Blob([paginaFinal()], { type: 'text/html' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'index.html';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      aviso('Se descargó una copia de <b>index.html</b> en tu computador.');
+    }
+
+    let publicando = false;
+    async function publicar(boton){
+      if (publicando) return;
+      publicando = true; boton.disabled = true;
+      const texto = boton.textContent;
+      try {
+        // 1) Subir las fotos nuevas, una por una
+        const nuevas = [...revista.querySelectorAll('img')].filter(i => i.src.startsWith('data:') && !i.dataset.sha);
+        let n = 0;
+        for (const img of nuevas){
+          n++; boton.textContent = `Subiendo fotos ${n}/${nuevas.length}…`;
+          const { sha } = await api({ accion: 'imagen', base64: img.src.split(',')[1] });
+          img.dataset.sha = sha;
+          img.dataset.ruta = `img/foto-${Date.now()}-${n}.jpg`;
+        }
+        // 2) Publicar la página con todas las fotos
+        boton.textContent = 'Publicando…';
+        const imagenes = [...revista.querySelectorAll('img[data-sha]')].map(i => ({ path: i.dataset.ruta, sha: i.dataset.sha }));
+        await api({ accion: 'publicar', html: paginaFinal(), imagenes, pagina: PAGINA });
+        try { localStorage.removeItem(CLAVE_BORRADOR); } catch(err){}
+        aviso(`<b>¡Publicado! ✔</b><br>En 1 o 2 minutos se verá en <a href="${location.pathname}" style="color:#e0a36a">la revista</a>. Puedes seguir editando.`, 10000);
+      } catch(err){
+        if (err.status === 401){
+          try { sessionStorage.removeItem(CLAVE_SESION); } catch(e){}
+          aviso('La contraseña ya no es válida. Recarga la página y vuelve a entrar. (Tus cambios quedan guardados en este navegador.)', 0);
+        } else {
+          aviso('No se pudo publicar: ' + (err.message || 'error de conexión') + '<br>Tus cambios siguen aquí; intenta de nuevo en un momento.', 9000);
+        }
+      } finally {
+        publicando = false; boton.disabled = false; boton.textContent = texto;
+      }
+    }
+
+    barra.addEventListener('click', e => {
+      const acc = e.target.dataset.accion;
+      if (acc === 'descargar') descargar();
+      if (acc === 'publicar') publicar(e.target);
+      if (acc === 'salir') location.href = location.pathname;
+    });
+
+    // Arranque
+    function preparar(){
+      window.prepararCarrusel && window.prepararCarrusel();
+      activarTextos(revista);
+      revista.querySelectorAll('.pagina').forEach(controlesPagina);
+      revista.dispatchEvent(new Event('scroll'));
+    }
+
+    let borrador = null;
+    try { borrador = localStorage.getItem(CLAVE_BORRADOR); } catch(err){}
+    preparar();
+
+    if (borrador && borrador !== htmlLimpioRevista()){
+      const a = aviso(`Hay cambios sin publicar de una sesión anterior.
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:center">
+          <button type="button" data-r="si" style="padding:6px 14px;border-radius:20px;border:0;background:#8a4b26;color:#fff;cursor:pointer">Recuperarlos</button>
+          <button type="button" data-r="no" style="padding:6px 14px;border-radius:20px;border:1px solid #5a4a3b;background:none;color:#e8dccb;cursor:pointer">Descartar</button>
+        </div>`, 0);
+      a.addEventListener('click', e => {
+        const r = e.target.dataset.r; if (!r) return;
+        if (r === 'si'){
+          revista.innerHTML = borrador;
+          try { const fs = localStorage.getItem(CLAVE_BORRADOR + '-fondo'); if (fs) document.body.style.background = fs; } catch(err){}
+          preparar();
+        }
+        else { try { localStorage.removeItem(CLAVE_BORRADOR); } catch(err){} }
+        a.remove();
+      });
+    }
+  }
+
+  // ---------- Inicio: pedir contraseña (o reutilizar la de esta pestaña) ----------
+  let guardada = null;
+  try { guardada = sessionStorage.getItem(CLAVE_SESION); } catch(e){}
+  if (guardada){
+    clave = guardada;
+    api({ accion: 'entrar' })
+      .then(() => iniciarEdicion())
+      .catch(() => { clave = null; try { sessionStorage.removeItem(CLAVE_SESION); } catch(e){} pantallaAcceso(); });
+  } else {
+    pantallaAcceso();
+  }
+})();
+</script>
+</body>
+</html>

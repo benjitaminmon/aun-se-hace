@@ -1,1 +1,6 @@
 .vercel
+
+*.pdf
+IMG_*.PNG
+WhatsApp Image*
+WhatsApp Video*
