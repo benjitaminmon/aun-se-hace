@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es"><head>
+<html lang="es">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aún se hace — Revista de oficios</title>
@@ -190,6 +191,16 @@
   }
   .volver:hover{background:#111;color:#fff}
 
+  /* ---------- Cierre y contraportada ---------- */
+  .cierre{padding:6cqi 0 7cqi}
+  .cierre-texto{padding:5cqi 9cqi 0}
+  .cierre-texto p{font-size:calc(1.9cqi*var(--m));line-height:1.6;margin-bottom:2.6cqi}
+  .contraportada .volver{
+    position:absolute;left:50%;bottom:5cqi;transform:translateX(-50%);margin:0;z-index:2;
+    color:#fff;border-color:rgba(255,255,255,.65);background:rgba(0,0,0,.3);backdrop-filter:blur(2px);
+  }
+  .contraportada .volver:hover{background:#fff;color:#111}
+
   /* ---------- Celular: la revista ocupa toda la pantalla ---------- */
   @media (max-width:700px){
     :root{--m:1.6}
@@ -347,7 +358,7 @@
     <button class="btn" id="subir" title="Página anterior">↑</button>
     <div class="barra"><span id="progreso"></span></div>
     <button class="btn" id="bajar" title="Página siguiente">↓</button>
-    <div class="contador" id="contador">05 / 10</div>
+    <div class="contador" id="contador">01 / 10</div>
   </div>
 
   <main class="revista" id="revista">
@@ -391,7 +402,7 @@
       <figure><div class="foto banda" data-label="Índice"><img src="img/indice.jpg" alt="Índice: oficios e historias que perduran" onerror="this.hidden=true"></div></figure>
       <ol class="indice-lista">
         <li><a href="#rodolfo">Don Rodolfo</a></li>
-        <li><a href="#herramientas">Herramientas</a></li>
+        <li><a href="#herramientas-titulo">Herramientas</a></li>
         <li><a href="#procedimientos">Procedimientos y tipos de calzado</a></li>
         <li><a href="#evolucion">La evolución del zapato</a></li>
         <li><a href="#tendencias">Tendencia para 2027</a></li>
@@ -426,7 +437,7 @@
     <section class="pagina taller" id="taller">
       <figure><div class="foto" data-label="Foto: el taller"><img src="img/taller.jpg" alt="Don Rodolfo trabajando en su taller junto a otro zapatero" onerror="this.hidden=true"></div></figure>
       <figure><div class="foto" data-label="Foto: reparadora de calzado"><img src="img/reparadora.jpg" alt="Fachada de la reparadora de calzado" onerror="this.hidden=true"></div></figure>
-      <figure><div class="foto titulo" data-label="Herramientas"><img src="img/herramientas-titulo.jpg" alt="Herramientas" onerror="this.hidden=true"></div></figure>
+      <figure id="herramientas-titulo"><div class="foto titulo" data-label="Herramientas"><img src="img/herramientas-titulo.jpg" alt="Herramientas" onerror="this.hidden=true"></div></figure>
     </section>
 
     <!-- 10. HERRAMIENTAS -->
@@ -590,6 +601,23 @@
         <p class="precio"><b>Precio aproximado:</b> $64.990 CLP</p>
       </article>
 
+    </section>
+
+    <!-- 18. CIERRE -->
+    <section class="pagina cierre" id="cierre">
+      <figure><div class="foto" style="aspect-ratio:922/179" data-label="Franja"><img src="img/cierre-banda.jpg" alt="" onerror="this.hidden=true"></div></figure>
+      <div class="cierre-texto">
+        <p>Hasta aquí llega la primera entrega de esta revista.</p>
+        <p>Elegimos abrir este espacio porque creemos que en la prisa del día a día vale la pena detenerse a mirar las manos que construyen, reparan y sostienen los detalles que otros desechan. Conversar con don Rodolfo, recorrer las herramientas gastadas por el uso y entender los hilos invisibles de un oficio no es solo mirar al pasado: es una forma de elegir cómo queremos habitar el presente.</p>
+        <p>Gracias por ver estas páginas y detenerte a leer con calma.</p>
+        <p>Los oficios siguen vivos porque hay quienes aún deciden mirarlos.</p>
+        <p>Nos vemos en la siguiente edición de Aún Se Hace.</p>
+      </div>
+    </section>
+
+    <!-- 19. CONTRAPORTADA -->
+    <section class="pagina pagina-imagen contraportada" id="contraportada">
+      <figure><div class="foto" style="aspect-ratio:1132/1601" data-label="Contraportada"><img src="img/contraportada.jpg" alt="Contraportada: Aún se hace, con martillo, serrucho, llave y yunque" onerror="this.hidden=true"></div></figure>
       <button class="volver" id="volver">↑ Volver a la portada</button>
     </section>
 
@@ -632,7 +660,9 @@
       e.preventDefault();
       if (document.body.classList.contains('editando')) return;
       const destino = document.querySelector(a.getAttribute('href'));
-      if (destino) revista.scrollTo({ top: destino.offsetTop, behavior: 'smooth' });
+      if (!destino) return;
+      const y = destino.getBoundingClientRect().top - revista.getBoundingClientRect().top + revista.scrollTop;
+      revista.scrollTo({ top: Math.max(0, y - (destino.matches('section') ? 0 : revista.clientWidth * 0.05)), behavior: 'smooth' });
     });
   });
 
@@ -1231,6 +1261,5 @@
   }
 })();
 </script>
-
-
-</body></html>
+</body>
+</html>
